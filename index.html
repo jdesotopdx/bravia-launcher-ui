@@ -299,7 +299,7 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
  <div id="mm" class="ov">
   <div id="meb" class="abs">Christmas Special</div><div id="mh" class="abs"></div><div id="msub" class="abs"></div><div id="mdeck" class="abs"></div>
   <div id="who" class="abs"></div>
-  <div id="vote" class="abs"><div class="vb" id="vno">No</div><div id="vp"></div><div class="vb" id="vyes">Yes</div></div>
+  <div id="vote" class="abs"><div class="vb" id="vno">◀  Skip</div><div id="vp"></div><div class="vb" id="vyes">Save  ▶</div></div>
   <div id="vt" class="abs"></div><div id="vy" class="abs"></div>
   <div id="res" class="abs"></div><div id="rhint" class="abs"></div>
  </div>
@@ -653,8 +653,8 @@ function openMatch(){
   renderMatch();$('#mm').classList.add('on');
 }
 function closeMatch(){S.mm=null;$('#mm').classList.remove('on','xm','mdk')}
-function matchPlayers(){var p=S.mm.players;return p==='both'?['jd','bee']:[p]}
-function playerName(id){return id==='jd'?'JD':'Bee'}
+function matchPlayers(){return [S.mm.players]} // one pass per game; Both decides together, since one yes is enough
+function playerName(id){return id==='jd'?'JD':id==='bee'?'Bee':'JD and Bee'}
 function matches(){
   var d=deck(),ps=matchPlayers(),out=[],maybe=[];
   d.forEach(function(c,n){var yes=ps.filter(function(p){return (S.mm.votes[p]||{})[n]}).length;if(yes===ps.length)out.push(c);else if(yes>0)maybe.push(c)});
@@ -666,15 +666,16 @@ function renderMatch(){
   $('#vote').classList.remove('on');
   matchLook();
   if(m.screen==='who'){
-    $('#mh').textContent='Movie Match';$('#msub').textContent=m.ed==='xmas'?'Who is playing? '+deck().length+' holiday films tonight':'Who is playing?';
+    $('#mh').textContent='Movie Match';$('#msub').textContent=m.ed==='xmas'?'Who is playing? '+deck().length+' holiday films':'Who is playing?';
+    if(m.season){$('#rhint').style.display='block';$('#rhint').textContent=m.zone==='deck'?'◀ ▶ Switch between Christmas Special and Your lists  ·  ▼ Back to players':'▲ Switch to '+(m.ed==='xmas'?'Your lists':'Christmas Special')+'  ·  OK starts'}
     $('#who').style.display='flex';
     $('#who').innerHTML=PLAYERS.map(function(p,n){return '<div class="card'+(n===m.i&&m.zone!=='deck'?' f':'')+'"><div class="ph"><img src="'+(m.ed==='xmas'?'xmas/who-'+p.id+'.jpg':p.img)+'" onerror="this.outerHTML=\'<b>'+p.l.charAt(0)+'</b>\'"></div><div class="nm">'+p.l+'</div></div>'}).join('');
     return;
   }
   if(m.screen==='vote'){
     var who=matchPlayers()[m.turn],c=d[m.card];
-    $('#mh').textContent=m.players==='both'?(m.turn===0?'JD first':'Now Bee'):playerName(who)+'’s picks';
-    $('#msub').textContent=(m.card+1)+' of '+d.length+'  ·  One yes saves it to Watch later. Down is the trailer. Back undoes.';
+    $('#mh').textContent=playerName(who)+'  ·  '+(m.card+1)+' of '+d.length;
+    $('#msub').textContent='▶ Save to Watch later  ·  ◀ Skip  ·  ▼ Trailer  ·  ▲ Done for tonight  ·  Back undoes';
     $('#vote').style.display='flex';$('#vote').classList.add('on');
     $('#vno').className='vb'+(m.vi===0?' f':'');$('#vyes').className='vb'+(m.vi===1?' f':'');
     $('#vp').innerHTML=posterImg(c);
@@ -688,12 +689,12 @@ function renderMatch(){
   { // Rule for every game: one person's yes is enough; the ones you both loved lead
     list=r.yes.concat(r.maybe);
     $('#mh').textContent=list.length?'Saved to Watch later':'Nothing saved';
-    $('#msub').textContent=list.length?list.length+(list.length===1?' film':' films')+(both&&r.yes.length?'  ·  '+r.yes.length+' you both loved, first':'')+'  ·  Find them on the Home screen under Watch later':'Press OK to play again.';
+    $('#msub').textContent=list.length?list.length+(list.length===1?' film is':' films are')+' on the Home screen under Watch later.':'You skipped them all.';
   }
   $('#res').style.display='flex';
   $('#res').innerHTML=list.map(function(c,n){return '<div class="pst'+(n===m.ri?' f':'')+'" style="width:288px"><div class="pp" style="width:288px;height:432px;border-radius:22px">'+posterImg(c)+'</div><div class="tt" style="margin-top:12px;font-size:24px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.t)+'</div></div>'}).join('');
   $('#res').style.transform='translateX('+(-Math.max(0,m.ri-4)*312)+'px)';
-  $('#rhint').style.display='block';$('#rhint').textContent='';
+  $('#rhint').style.display='block';$('#rhint').textContent=list.length?'OK opens a film  ·  Back plays again':'Back plays again';
 }
 function matchVote(yes){
   var m=S.mm,d=deck(),who=matchPlayers()[m.turn];
@@ -717,7 +718,7 @@ function matchKey(k){
     }
     if(k==='ArrowUp'&&m.season){m.zone='deck';renderMatch();return}
     if(k==='ArrowRight')m.i=Math.min(2,m.i+1);if(k==='ArrowLeft')m.i=Math.max(0,m.i-1);renderMatch();return}
-  if(m.screen==='vote'){if(k==='ArrowLeft')return matchVote(false);if(k==='ArrowRight')return matchVote(true);if(k==='ArrowDown')return openFilm(d0());return}
+  if(m.screen==='vote'){if(k==='ArrowLeft')return matchVote(false);if(k==='ArrowRight')return matchVote(true);if(k==='ArrowDown')return openFilm(d0());if(k==='ArrowUp'){m.screen='result';m.ri=0;renderMatch()}return}
   var n=matches().yes.length+matches().maybe.length;
   if(k==='ArrowRight')m.ri=Math.min(n-1,m.ri+1);if(k==='ArrowLeft')m.ri=Math.max(0,m.ri-1);renderMatch();
 }
