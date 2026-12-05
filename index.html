@@ -620,9 +620,9 @@ window.openSettings=function(){if(S.sheet)closeSheet();if(S.drawer)closeDrawer()
 // ---------- Movie Match ----------
 var PLAYERS=[{id:'jd',l:'JD',img:'people/jd.jpg'},{id:'bee',l:'Bee',img:'people/bee.jpg'},{id:'both',l:'Both',img:'people/both.jpg'}];
 var DECK_MAX=16;
-// Christmas Special: shown from Thanksgiving week through Twelfth Night. Each game draws XMAS_MAX cards at random
-// from DATA.xmas (Ernest Saves Christmas always makes the cut), so every night plays differently.
-var XMAS_MAX=20,XMAS_KEEP='Ernest Saves Christmas';
+// Christmas Special: shown from Thanksgiving week through Twelfth Night. Every game plays all of DATA.xmas in a fresh
+// shuffled order (XMAS_MAX caps it if the deck ever grows; Ernest Saves Christmas always makes the cut).
+var XMAS_MAX=999,XMAS_KEEP='Ernest Saves Christmas';
 var XMAS_LOOK={bg:'xmas/evergreen.jpg',acc:'#e9c46a',ring:'255,226,150',glow:'233,196,106'};
 function xmasSeason(){var d=new Date(),m=d.getMonth(),n=d.getDate();return (m===10&&n>=20)||m===11||(m===0&&n<=6)}
 function xmasDeal(){
@@ -673,7 +673,7 @@ function renderMatch(){
   if(m.screen==='vote'){
     var who=matchPlayers()[m.turn],c=d[m.card];
     $('#mh').textContent=m.players==='both'?(m.turn===0?'JD first':'Now Bee'):playerName(who)+'’s picks';
-    $('#msub').textContent=(m.card+1)+' of '+d.length+(m.ed==='xmas'?'  ·  One yes saves it to Watch later. Down is the trailer. Back undoes.':'  ·  Left is no, right or OK is yes. Down is the trailer. Back undoes.');
+    $('#msub').textContent=(m.card+1)+' of '+d.length+'  ·  One yes saves it to Watch later. Down is the trailer. Back undoes.';
     $('#vote').style.display='flex';$('#vote').classList.add('on');
     $('#vno').className='vb'+(m.vi===0?' f':'');$('#vyes').className='vb'+(m.vi===1?' f':'');
     $('#vp').innerHTML=posterImg(c);
@@ -683,14 +683,11 @@ function renderMatch(){
     else $('#vy').textContent=(c.y?c.y+'  ·  ':'')+'Down for the trailer';
     return;
   }
-  var r=matches(),list=r.yes.length?r.yes:r.maybe,both=m.players==='both';
-  if(m.ed==='xmas'){ // Christmas Special: every yes counts; the ones you both loved lead
+  var r=matches(),list,both=m.players==='both';
+  { // Rule for every game: one person's yes is enough; the ones you both loved lead
     list=r.yes.concat(r.maybe);
     $('#mh').textContent=list.length?'Saved to Watch later':'Nothing saved';
     $('#msub').textContent=list.length?list.length+(list.length===1?' film':' films')+(both&&r.yes.length?'  ·  '+r.yes.length+' you both loved, first':'')+'  ·  Find them on the Home screen under Watch later':'Press OK to play again.';
-  }else{
-  $('#mh').textContent=both?(r.yes.length?'Tonight’s matches':'No matches tonight'):playerName(m.players)+'’s shortlist';
-  $('#msub').textContent=both?(r.yes.length?r.yes.length+' you both said yes to':(list.length?'The maybes: one of you said yes':'Nobody said yes. Press OK to start over.')):(list.length?list.length+' yeses':'Nothing yet. Press OK to start over.');
   }
   $('#res').style.display='flex';
   $('#res').innerHTML=list.map(function(c,n){return '<div class="pst'+(n===m.ri?' f':'')+'" style="width:288px"><div class="pp" style="width:288px;height:432px;border-radius:22px">'+posterImg(c)+'</div><div class="tt" style="margin-top:12px;font-size:24px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.t)+'</div></div>'}).join('');
@@ -700,13 +697,13 @@ function renderMatch(){
 function matchVote(yes){
   var m=S.mm,d=deck(),who=matchPlayers()[m.turn];
   (m.votes[who]=m.votes[who]||{})[m.card]=yes;
-  if(yes&&m.ed==='xmas')xmasSave(d[m.card]);
+  if(yes)xmasSave(d[m.card]);
   m.card++;m.vi=1;
   if(m.card>=d.length){m.card=0;m.turn++;if(m.turn>=matchPlayers().length){m.screen='result';m.ri=0}}
   renderMatch();
 }
 function d0(){return deck()[S.mm.card]}
-// One yes is enough in the Christmas Special: the film goes straight onto the TV's Watch later list.
+// One yes is enough in every Movie Match game: the film goes straight onto the TV's Watch later list.
 function xmasSave(c){var m=S.mm;m.added=m.added||{};if(!isLater(c)){toggleLater(c);m.added[c.img]=1}}
 function xmasUnsave(c,n){var m=S.mm;if(!(m.added||{})[c.img])return;if(matchPlayers().some(function(p){return (m.votes[p]||{})[n]}))return;if(isLater(c))toggleLater(c);delete m.added[c.img]}
 function matchKey(k){
@@ -720,7 +717,7 @@ function matchKey(k){
     if(k==='ArrowUp'&&m.season){m.zone='deck';renderMatch();return}
     if(k==='ArrowRight')m.i=Math.min(2,m.i+1);if(k==='ArrowLeft')m.i=Math.max(0,m.i-1);renderMatch();return}
   if(m.screen==='vote'){if(k==='ArrowLeft')return matchVote(false);if(k==='ArrowRight')return matchVote(true);if(k==='ArrowDown')return openFilm(d0());return}
-  var n=m.ed==='xmas'?matches().yes.length+matches().maybe.length:(matches().yes.length?matches().yes:matches().maybe).length;
+  var n=matches().yes.length+matches().maybe.length;
   if(k==='ArrowRight')m.ri=Math.min(n-1,m.ri+1);if(k==='ArrowLeft')m.ri=Math.max(0,m.ri-1);renderMatch();
 }
 function matchPress(){
@@ -728,7 +725,7 @@ function matchPress(){
   if(m.screen==='who'){m.players=PLAYERS[m.i].id;m.screen='vote';m.turn=0;m.card=0;m.votes={};m.vi=1;renderMatch();return}
   if(m.screen==='vote'){matchVote(m.vi===1);return}
   var r=matches(),list=r.yes.length?r.yes:r.maybe,it=list[m.ri];
-  if(m.ed==='xmas')it=r.yes.concat(r.maybe)[m.ri];
+  it=r.yes.concat(r.maybe)[m.ri];
   if(!it){S.mm.screen='who';S.mm.i=0;S.mm.xd=null;renderMatch();return}
   titleSheet(it);
 }
@@ -738,7 +735,7 @@ function matchBack(){
   if(m.screen==='vote'){
     if(m.card>0){m.card--}else if(m.turn>0){m.turn--;m.card=deck().length-1}else{m.screen='who';renderMatch();return}
     var un=(m.votes[matchPlayers()[m.turn]]||{})[m.card];delete (m.votes[matchPlayers()[m.turn]]||{})[m.card];
-    if(un&&m.ed==='xmas')xmasUnsave(deck()[m.card],m.card);
+    if(un)xmasUnsave(deck()[m.card],m.card);
     renderMatch();return;
   }
   m.screen='who';m.i=0;m.xd=null;renderMatch();
