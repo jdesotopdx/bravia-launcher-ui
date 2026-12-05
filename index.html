@@ -432,7 +432,8 @@ function tileHTML(p,key,label){
   // Native first: the app's own 16:9 banner, as Google TV's shelf shows it. Then its icon; the bundled art is last.
   var b='';try{b=TV.banner?TV.banner(p):''}catch(e){}
   if(b)return '<img src="'+b+'">';
-  var bk=key||BUILT[p];if(bk&&BANNERS.indexOf(bk)>=0)return '<img src="icons/banner/'+bk+'.png">';
+  var bk=key||BUILT[p];if(bk==='mm'&&xmasSeason())return '<img src="xmas/mm-tile.jpg">'; // Christmas tile through Twelfth Night
+  if(bk&&BANNERS.indexOf(bk)>=0)return '<img src="icons/banner/'+bk+'.png">';
   var n='';try{n=TV.icon(p)}catch(e){}
   var s=n||iconSrc(p,key);
   if(s)return '<div class="sq"><div class="blur" style="background-image:url('+s+')"></div><img class="fg" src="'+s+'"></div>';
@@ -667,7 +668,7 @@ function renderMatch(){
   if(m.screen==='who'){
     $('#mh').textContent='Movie Match';$('#msub').textContent=m.ed==='xmas'?'Who is playing? '+deck().length+' holiday films tonight':'Who is playing?';
     $('#who').style.display='flex';
-    $('#who').innerHTML=PLAYERS.map(function(p,n){return '<div class="card'+(n===m.i&&m.zone!=='deck'?' f':'')+'"><div class="ph"><img src="'+p.img+'" onerror="this.outerHTML=\'<b>'+p.l.charAt(0)+'</b>\'"></div><div class="nm">'+p.l+'</div></div>'}).join('');
+    $('#who').innerHTML=PLAYERS.map(function(p,n){return '<div class="card'+(n===m.i&&m.zone!=='deck'?' f':'')+'"><div class="ph"><img src="'+(m.ed==='xmas'?'xmas/who-'+p.id+'.jpg':p.img)+'" onerror="this.outerHTML=\'<b>'+p.l.charAt(0)+'</b>\'"></div><div class="nm">'+p.l+'</div></div>'}).join('');
     return;
   }
   if(m.screen==='vote'){
