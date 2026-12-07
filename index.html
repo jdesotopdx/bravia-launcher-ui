@@ -444,13 +444,15 @@ function tileHTML(p,key,label){
 
 // ---------- home render ----------
 var PTABS=[{id:'tonight',l:'Tonight'},{id:'cw',l:'Continue watching'},{id:'gems',l:'Hidden gems'},{id:'mood',l:'In the mood'},{id:'later',l:'Watch later'}];
+// Christmas tab: all 51 Christmas Special films, Nov 20 through Jan 6, right after Tonight.
+(function(){var d=new Date(),m=d.getMonth(),n=d.getDate();if((m===10&&n>=20)||m===11||(m===0&&n<=6))PTABS.splice(1,0,{id:'xmas',l:'Christmas'})})();
 function picks(){
   if(S.ptab==='cw')return W.map(function(c){return{t:c.t,sub:c.sub,img:c.img,data:true,p:c.p,portrait:c.portrait,w:c}});
   if(S.ptab==='mood')return MD_MOODS.map(function(m){return{t:m.a,sub:m.b,mood:m.id}});
-  var src=S.ptab==='gems'?(DATA.gems||[]):S.ptab==='later'?laterList():DATA.tonight;
-  return src.map(function(c){return{t:c.t,sub:c.y||'',img:'posters/'+c.img+'.jpg',it:c}});
+  var src=S.ptab==='gems'?(DATA.gems||[]):S.ptab==='later'?laterList():S.ptab==='xmas'?(DATA.xmas||[]):DATA.tonight;
+  return src.map(function(c){return{t:c.t,sub:c.y||'',img:'posters/'+c.img+'.jpg',tr:c.tr,it:c}});
 }
-function pickImg(c){return c.img?'<img src="'+c.img.replace(/"/g,'&quot;')+'">':'<div class="noimg">'+esc(c.t)+'</div>'}
+function pickImg(c){return c.img?'<img src="'+c.img.replace(/"/g,'&quot;')+'"'+(c.tr?' onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+c.tr+'/hqdefault.jpg\'"':'')+'>':'<div class="noimg">'+esc(c.t)+'</div>'}
 function heroTint(){
   try{var im=document.querySelector('.pk.hero .im img'),bg=document.querySelector('.pk.hero .bg');if(!im||!bg)return;
     var go=function(){try{var c=document.createElement('canvas');c.width=c.height=1;var x=c.getContext('2d');x.drawImage(im,0,0,1,1);var d=x.getImageData(0,0,1,1).data;
