@@ -239,6 +239,11 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
 #lchips .lt{font-size:26px;padding:10px 26px}
 #lchips .lt.f{background:#e9eef2;color:#14181c}
 .lcount{font-size:26px;color:var(--dim);margin-left:16px}
+.lc .pp{position:relative}.lc .pp .pt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:22px;color:var(--dim)}.lc .pp img{position:relative}
+.lqb{display:flex;align-items:center;gap:14px;width:760px;box-sizing:border-box}
+.lqb svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;flex:none}
+#lbq{flex:1;min-width:0;background:none;border:0;outline:0;padding:0;color:inherit;font:600 26px Inter,system-ui,sans-serif;caret-color:#00e054}
+#lbq::placeholder{color:inherit;opacity:.7}
 #lgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:24px;padding:16px 24px 0;transition:transform .25s ease}
 #lgrid.l4{grid-template-columns:repeat(4,1fr)}
 #lwrap #lgrid{margin-top:0}
@@ -1051,7 +1056,7 @@ function moodBack(){
 window.__mdResults=mdResults;
 
 // ---------- Letterboxd sync: the TV reads Letterboxd itself (watchlist, lists, watched, new film details), once a week ----------
-var LB_USER='jdesoto',LB_WEEK=7*864e5;
+var LB_USER='jdesoto',LB_WEEK=864e5; // the TV reads Letterboxd once a day
 function md5(str){
   function rh(n){var s='',j;for(j=0;j<4;j++)s+=('0'+((n>>(j*8))&255).toString(16)).slice(-2);return s}
   function ad(x,y){var l=(x&0xFFFF)+(y&0xFFFF);return(((x>>16)+(y>>16)+(l>>16))<<16)|(l&0xFFFF)}
@@ -1224,7 +1229,7 @@ document.addEventListener('error',function(e){
 window.__lbSync=lbSync;window.__lbApply=lbApply;
 
 // ---------- Letterboxd on TV ----------
-var LB_TABS=['Home','Watchlist','Lists'];
+var LB_TABS=['Home','Watchlist','Lists','Search'];
 var LB_SORT=['Recently added','Shuffle','Top rated','Newest','Oldest'],LB_DEC=['Any decade','2020s','2010s','2000s','Older'],LB_SVC=['Any service','Free now','My services'];
 function LBd(){return window.__LB||{f:{},wl:[],fr:[],rc:[],ls:[]}}
 function lbItem(h){var f=LBd().f[h];return f?{t:f.t,y:f.y,img:h}:null}
@@ -1261,7 +1266,7 @@ function closeLb(){S.lb=null;$('#lb').classList.remove('on')}
 function lbStars(h){var r=((LBd().f[h]||{}).r);return r?'<span class="st">★ '+r.toFixed(1)+'</span>':''}
 function lbCard(c,f,w){
   var av=lbAvail(c).tag.replace(/ and .*/,'');
-  return '<div class="lc'+(f?' f':'')+'" '+(w?' style="width:'+w+'px"':'')+'><div class="pp"><img src="posters/'+c.img+'.jpg"></div><div class="tt">'+esc(c.t)+'</div><div class="nt">'+esc(c.y)+' '+lbStars(c.img)+(av?'<span class="av">'+esc(av)+'</span>':'')+'</div></div>';
+  return '<div class="lc'+(f?' f':'')+'" '+(w?' style="width:'+w+'px"':'')+'><div class="pp"><span class="pt">'+esc(c.t)+'</span><img src="posters/'+c.img+'.jpg" alt=""></div><div class="tt">'+esc(c.t)+'</div><div class="nt">'+esc(c.y)+' '+lbStars(c.img)+(av?'<span class="av">'+esc(av)+'</span>':'')+'</div></div>';
 }
 function renderLb(){
   var l=S.lb,h='';
@@ -1291,6 +1296,7 @@ function renderLb(){
     var gs=lbGenres(),names=[LB_SORT[l.chips[0]],LB_DEC[l.chips[1]],gs[l.chips[2]],LB_SVC[l.chips[3]]];
     h='<div id="lchips">'+names.map(function(n){return '<div class="lt">'+esc(n)+'</div>'}).join('')+'<div class="lcount">'+l.list.length+' films</div></div>';
   }
+  if(l.scr==='search')h='<div id="lchips"><div class="lt lqb"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="lbq" type="text" placeholder="Search Letterboxd films" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="'+esc(l.q||'')+'"></div><div class="lcount">'+esc(l.msg||(l.q?l.list.length+' films':'Press OK to type a title'))+'</div></div>';
   if(l.scr==='list')h='<div id="lchips"><div class="lcount">'+esc(l.lname)+'  ·  '+l.list.length+' films</div></div>';
   put(h+'<div id="lwrap"><div id="lgrid">'+l.list.map(function(c){return lbCard(c,false,0)}).join('')+'</div></div>',function(){
     chips();
@@ -1299,17 +1305,17 @@ function renderLb(){
     focus(l.zone==='body'?kids[l.i]:null);
   });
 }
-function lbSwitch(t){var l=S.lb;l.t=t;l.scr=['home','watch','lists'][t];l.zone='tabs';l.i=0;l.li=0;if(t===1){l.list=lbWatch(l)}if(t===0){l.rows=lbRows()}renderLb()}
+function lbSwitch(t){var l=S.lb;l.t=t;l.scr=['home','watch','lists','search'][t];l.zone='tabs';l.i=0;l.li=0;l.ci=0;if(t===3){l.list=l.sr||[]}if(t===1){l.list=lbWatch(l)}if(t===0){l.rows=lbRows()}renderLb()}
 function lbKey(k){
   var l=S.lb;
   if(l.zone==='tabs'){
-    if(k==='ArrowRight'&&l.t<2)lbSwitch(l.t+1);
+    if(k==='ArrowRight'&&l.t<3)lbSwitch(l.t+1);
     else if(k==='ArrowLeft'&&l.t>0)lbSwitch(l.t-1);
-    else if(k==='ArrowDown'){l.zone=l.scr==='watch'?'chips':'body';renderLb();return}
+    else if(k==='ArrowDown'){l.zone=(l.scr==='watch'||l.scr==='search')?'chips':'body';renderLb();return}
     if(l.zone==='tabs')renderLb();return;
   }
   if(l.zone==='chips'){
-    if(k==='ArrowRight')l.ci=Math.min(3,l.ci+1);
+    if(k==='ArrowRight')l.ci=Math.min(l.scr==='search'?0:3,l.ci+1);
     if(k==='ArrowLeft')l.ci=Math.max(0,l.ci-1);
     if(k==='ArrowUp')l.zone='tabs';
     if(k==='ArrowDown'&&l.list.length)l.zone='body';
@@ -1335,12 +1341,13 @@ function lbKey(k){
   if(k==='ArrowRight')l.i=Math.min(q-1,l.i+1);
   if(k==='ArrowLeft')l.i=Math.max(0,l.i-1);
   if(k==='ArrowDown')l.i=Math.min(q-1,l.i+6);
-  if(k==='ArrowUp'){if(l.i<6)l.zone=l.scr==='watch'?'chips':'tabs';else l.i-=6}
+  if(k==='ArrowUp'){if(l.i<6)l.zone=(l.scr==='watch'||l.scr==='search')?'chips':'tabs';else l.i-=6}
   renderLb();
 }
 function lbPress(){
   var l=S.lb;
-  if(l.zone==='tabs'){l.zone=l.scr==='watch'?'chips':'body';renderLb();return}
+  if(l.zone==='tabs'){l.zone=(l.scr==='watch'||l.scr==='search')?'chips':'body';renderLb();return}
+  if(l.zone==='chips'&&l.scr==='search'){startTyping($('#lbq'));return}
   if(l.zone==='chips'){
     var ci=l.ci,opts=[LB_SORT,LB_DEC,lbGenres(),LB_SVC][ci];
     openSheet(['Sort','Decade','Genre','Service'][ci],opts.map(function(n,k){return {l:n,v:k===l.chips[ci]?'\u2713':'',f:function(){l.chips[ci]=k;l.i=0;l.list=lbWatch(l);renderLb()}}}));
@@ -1356,14 +1363,41 @@ function lbBack(){
   closeLb();
 }
 
+// Letterboxd search: films already in the household's Letterboxd first (watchlist, then lists and watched), then any film on Letterboxd.
+function lbNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function lbSearch(q){
+  var l=S.lb;if(!l)return;
+  var n=lbNorm(q),L=LBd(),seen={},out=[];
+  function add(c){if(c&&!seen[c.img]){seen[c.img]=1;out.push(c)}}
+  var hit=function(h){var f=L.f[h];return f&&lbNorm(f.t).indexOf(n)>=0};
+  L.wl.filter(hit).forEach(function(h){add(lbItem(h))});
+  Object.keys(L.f).filter(hit).forEach(function(h){add(lbItem(h))});
+  l.q=q;l.sr=out.slice();l.list=out;l.i=0;l.msg=out.length?'':'Searching Letterboxd…';l.zone=out.length?'body':'chips';renderLb();
+  if(typeof TV==='undefined'||!TV.http){l.msg=out.length?'':'Search works on the TV';renderLb();return}
+  var left=2;
+  function done(){if(--left>0||S.lb!==l||l.q!==q)return;l.msg=l.list.length?'':'Nothing found. Try another title';if(l.scr==='search')renderLb()}
+  function more(a){if(S.lb!==l||l.q!==q)return;a.forEach(add);l.sr=out.slice();l.list=out;if(l.scr==='search'){if(out.length&&l.zone==='chips'&&!S.typing)l.zone='body';l.msg='';renderLb()}}
+  lbFetch('/s/autocompletefilm?q='+encodeURIComponent(q)+'&limit=20',function(st,t){
+    var a=[];try{(JSON.parse(t).data||[]).forEach(function(x){if(x&&x.name){var y=x.releaseYear?String(x.releaseYear):'';a.push({t:lbDecode(x.name),y:y,img:lbHash(lbDecode(x.name),y)})}})}catch(e){}
+    more(a);done();
+  });
+  srQuery(q,true,function(e){
+    var a=[];(e||[]).forEach(function(x){var nd=x.node||{},c=nd.content||{};if(nd.objectType!=='MOVIE'||!c.title)return;
+      var y=c.originalReleaseYear?String(c.originalReleaseYear):'',h=lbHash(c.title,y);
+      if(c.posterUrl&&!lbPoster(h))srKeep(h,'https://images.justwatch.com'+c.posterUrl.replace('{profile}','s592').replace('{format}','jpg'));
+      a.push({t:c.title,y:y,img:h})});
+    more(a);done();
+  });
+}
 // ---------- search: the bar under the title finds any film or show and opens its usual page ----------
 var SRP=null;
 function srPosters(){if(!SRP){try{SRP=JSON.parse(localStorage.getItem('srp')||'{}')||{}}catch(e){SRP={}}}return SRP}
 function srKeep(h,u){var P=srPosters();if(P[h]===u)return;P[h]=u;var k=Object.keys(P);if(k.length>400)delete P[k[0]];try{localStorage.setItem('srp',JSON.stringify(P))}catch(e){}}
 var qin=$('#qin');
-function startTyping(){S.typing=true;qin.readOnly=false;qin.focus();try{qin.select()}catch(e){}}
-function endTyping(){S.typing=false;qin.blur();qin.readOnly=true}
-function submitSearch(){var q=qin.value.replace(/\s+/g,' ').trim();endTyping();if(q)doSearch(q)}
+var tin=qin;
+function startTyping(el){tin=el||qin;S.typing=true;tin.readOnly=false;tin.focus();try{tin.select()}catch(e){}}
+function endTyping(){S.typing=false;tin.blur();tin.readOnly=true}
+function submitSearch(){var q=tin.value.replace(/\s+/g,' ').trim(),lb=tin.id==='lbq';endTyping();if(!q)return;if(lb)lbSearch(q);else doSearch(q)}
 $('#qf').addEventListener('submit',function(e){e.preventDefault();if(S.typing)submitSearch()});
 function srQuery(s,poster,cb){
   var Q='query($s:String!){popularTitles(country:US,first:20,filter:{searchQuery:$s,objectTypes:[MOVIE,SHOW]}){edges{node{objectType content(country:US,language:en){title originalReleaseYear'+(poster?' posterUrl':'')+'}}}}}';
