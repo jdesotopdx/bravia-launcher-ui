@@ -195,7 +195,7 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
 #mm.xm #vy b{color:var(--xacc);font-weight:600}
 /* Film page: trailer on top, where to watch below. */
 #ftr{left:96px;top:96px;width:960px;height:540px;border-radius:28px;overflow:hidden;background:#000 center/cover no-repeat;box-shadow:0 30px 80px rgba(0,0,0,.4)}
-#ftr iframe{width:100%;height:100%;border:0;display:block;transform:scale(1.16)}
+#ftr iframe{width:100%;height:100%;border:0;display:block}
 #finfo{left:1104px;top:96px;width:720px}
 #finfo h1{font-size:64px;font-weight:600;letter-spacing:-1.2px;line-height:1.05}
 #finfo .y{font-size:28px;color:var(--dim);margin-top:12px}
@@ -1234,10 +1234,12 @@ var LB_SORT=['Recently added','Shuffle','Top rated','Newest','Oldest'],LB_DEC=['
 function LBd(){return window.__LB||{f:{},wl:[],fr:[],rc:[],ls:[]}}
 function lbItem(h){var f=LBd().f[h];return f?{t:f.t,y:f.y,img:h}:null}
 function lbItems(a){return a.map(lbItem).filter(Boolean)}
+// Films already watched never show in the watchlist rows, even before Letterboxd drops them.
+function lbUnseen(a){var w=mdWatched();return a.filter(function(c){return !w[mdNorm(c.t)]})}
 function lbAvail(c){return mdAvail(watchFor(c),'any')}
 function lbGenres(){var n={};LBd().wl.forEach(function(h){((LBd().f[h]||{}).g||[]).forEach(function(g){n[g]=(n[g]||0)+1})});return ['Any genre'].concat(Object.keys(n).sort(function(a,b){return n[b]-n[a]}).slice(0,9))}
 function lbRows(){
-  var L=LBd(),wl=lbItems(L.wl),rows=[];
+  var L=LBd(),wl=lbUnseen(lbItems(L.wl)),rows=[];
   rows.push({t:'Your watchlist',a:wl.slice(0,18)});
   var fr=wl.filter(function(c){return lbAvail(c).free});if(fr.length)rows.push({t:'Free to watch now',a:fr.slice(0,18)});
   if(L.fr.length)rows.push({t:'New from friends',a:lbItems(L.fr)});
@@ -1246,7 +1248,7 @@ function lbRows(){
   return rows;
 }
 function lbWatch(l){
-  var L=LBd(),a=lbItems(L.wl),ch=l.chips,g=lbGenres()[ch[2]];
+  var L=LBd(),a=lbUnseen(lbItems(L.wl)),ch=l.chips,g=lbGenres()[ch[2]];
   if(ch[1]>0)a=a.filter(function(c){var y=+c.y;return ch[1]===1?y>=2020:ch[1]===2?(y>=2010&&y<2020):ch[1]===3?(y>=2000&&y<2010):y<2000});
   if(ch[2]>0)a=a.filter(function(c){return((L.f[c.img]||{}).g||[]).indexOf(g)>=0});
   if(ch[3]===1)a=a.filter(function(c){return lbAvail(c).free});
