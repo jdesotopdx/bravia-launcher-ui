@@ -1097,8 +1097,12 @@ function lbHash(t,y){return md5(String(t)+String(y||''))}
 function lbDecode(s){var e=document.createElement('textarea');e.innerHTML=String(s||'');return e.value}
 function lbsGet(){try{return JSON.parse(localStorage.getItem('lbsync')||'null')}catch(e){return null}}
 function lbsPut(z){try{localStorage.setItem('lbsync',JSON.stringify(z))}catch(e){}}
+// Letterboxd pages are large and land on the same thread as the remote's key presses, so the daily read only asks for a page
+// after the remote has been still for 20 seconds. Pressing buttons pauses it; it picks up where it left off.
+var lastKeyAt=0;
 function lbFetch(path,cb){
   if(typeof TV==='undefined'||!TV.http){cb(0,'');return}
+  if(Date.now()-lastKeyAt<20000||S.film||S.typing){setTimeout(function(){lbFetch(path,cb)},5000);return}
   var id='lbs'+Date.now()+Math.random();HTTPCB[id]=function(st,t){cb(st,t||'')};
   try{TV.http(id,'https://letterboxd.com'+path,'GET','','{"Accept-Language":"en-US,en"}')}catch(e){delete HTTPCB[id];cb(0,'')}
 }
@@ -1171,7 +1175,8 @@ function lbSync(force){
     function(go){lbFetch('/'+LB_USER+'/rss/',function(st,x){var a=st===200?lbParseRss(x):[];z.st.rc=a.length||st;
       if(a.length){var ks=[];a.forEach(function(r){var k=keyFor(r);if(k&&ks.indexOf(k)<0)ks.push(k)});z.rc=ks.slice(0,24);a.forEach(function(r){if(z.seen.indexOf(r.t)<0)z.seen.push(r.t)})}go()})},
     function(go){grid('/'+LB_USER+'/watchlist/',40,function(a,st){z.st.wl=a.length||st;var ks=a.map(keyFor).filter(Boolean);if(ks.length)z.wl=ks;go()})},
-    function(go){grid('/'+LB_USER+'/films/',40,function(a,st){z.st.seen=a.length||st;if(a.length)z.seen=a.map(function(x){return x.t}).filter(Boolean).concat(z.seen.filter(function(t){return !a.some(function(x){return x.t===t})}));go()})},
+    function(go){if(z0&&z0.seenAt&&Date.now()-z0.seenAt<7*864e5&&!force){z.seenAt=z0.seenAt;go();return} // the full watched list: once a week
+      grid('/'+LB_USER+'/films/',40,function(a,st){if(a.length)z.seenAt=Date.now();z.st.seen=a.length||st;if(a.length)z.seen=a.map(function(x){return x.t}).filter(Boolean).concat(z.seen.filter(function(t){return !a.some(function(x){return x.t===t})}));go()})},
     function(go){lbFetch('/'+LB_USER+'/lists/',function(st,html){
       var re=new RegExp('<a href="/'+LB_USER+'/list/([^/"]+)/"[^>]*>([^<]+)</a>','g'),m,ls=[],seen={};
       while(st===200&&(m=re.exec(html))){var nm=lbDecode(m[2]).trim();if(!seen[m[1]]&&nm){seen[m[1]]=1;ls.push({sl:m[1],n:nm})}}
@@ -1577,7 +1582,7 @@ window.onResume=function(){askUpdates();if(backT){clearTimeout(backT);backT=null
 
 var hold=null,held=false;
 addEventListener('keydown',function(e){
-  var k=e.key;
+  var k=e.key;lastKeyAt=Date.now();
   if(S.typing){
     if(k==='Enter'){e.preventDefault();submitSearch()}
     else if(k==='Escape'||k==='GoBack'){e.preventDefault();backAt=Date.now();endTyping()}
