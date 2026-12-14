@@ -577,12 +577,31 @@ function modeState(){try{S.mode=JSON.parse(TV.modeState())||{}}catch(e){S.mode={
 function rosetoOn(){var m=S.mode;return m.mode==='roseto'&&!m.homeReverted}
 function homeValue(){var m=S.mode;if(m.busy)return m.busy;return rosetoOn()?'Roseto':'Original'}
 function ago(at){var min=Math.round((Date.now()-at)/60000);if(min<1)return 'now';if(min<60)return min+' min ago';if(min<2880)return Math.round(min/60)+' h ago';return Math.round(min/1440)+' days ago'}
+// Usage: counted on this TV only. Apps opened, home rows chosen, films opened, by day, so the home screen can be arranged around real habits.
+function useGet(){try{return JSON.parse(localStorage.getItem('usage')||'')||null}catch(e){return null}}
+function useNote(kind,name){
+  if(!name)return;var u=useGet()||{since:Date.now(),c:{}},d=new Date(),h=d.getHours(),part=h<12?'morning':h<17?'afternoon':'evening';
+  var k=kind+'|'+name;u.c[k]=(u.c[k]||0)+1;u.c['time|'+part]=(u.c['time|'+part]||0)+1;
+  try{localStorage.setItem('usage',JSON.stringify(u))}catch(e){}
+}
+function usageRows(){
+  var u=useGet(),noop=function(){};if(!u)return[{l:'Nothing counted yet',v:'',f:noop}];
+  var top=function(kind,n){return Object.keys(u.c).filter(function(k){return k.indexOf(kind+'|')===0}).map(function(k){return[k.slice(kind.length+1),u.c[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,n)};
+  var rows=[{l:'Counting since',v:new Date(u.since).toLocaleDateString('en-US',{month:'short',day:'numeric'}),f:noop}];
+  top('app',8).forEach(function(x){rows.push({l:x[0],v:x[1]+' opens',f:noop})});
+  top('row',6).forEach(function(x){rows.push({l:'Row: '+x[0],v:x[1]+' times',f:noop})});
+  top('film',1).length&&rows.push({l:'Films opened',v:top('film',999).reduce(function(a,x){return a+x[1]},0)+'',f:noop});
+  top('time',3).forEach(function(x){rows.push({l:'Used in the '+x[0],v:x[1]+'',f:noop})});
+  return rows;
+}
 function settingsRows(){
+  if(S.set.screen==='usage')return usageRows();
   return[
     {l:'Home Screen',v:homeValue(),f:function(){S.set.screen='home';S.set.i=rosetoOn()?0:1;renderSettings()}},
     {l:'Theme',v:themeLabel(),f:function(){cycleTheme(1);renderSettings()},lr:function(d){cycleTheme(d);renderSettings()}},
     {l:'Apps',v:S.apps.length+' installed',f:function(){closeSettings();openDrawer('all')}},
     {l:'Hidden Apps',v:S.hidden.length?S.hidden.length+' hidden':'',f:function(){closeSettings();openDrawer('hid')}},
+    {l:'Usage',v:'',f:function(){S.set.screen='usage';S.set.i=0;renderSettings()}},
     {l:'TV Settings',v:'',f:function(){TV.settings()}},
     {l:'Launcher update',v:updateValue(),f:function(){if(updState()==='ready')TV.installUpdate();else{try{TV.checkUpdates()}catch(e){}toast('Checking for updates');setTimeout(renderSettings,4000)}}}
   ];
@@ -826,6 +845,7 @@ function toggleLater(it){
 }
 function withLater(rows,it){return rows.concat([{later:true,n:'Watch later',p:isLater(it)?'\u2713 Saved':'Save for later'}])}
 function openFilm(it){
+  useNote('film',it&&it.t);
   var w=watchFor(it),rows=filmRows(w),loading=0;
   if(!jwLocal(it.img)&&typeof TV!=='undefined'&&TV.http){
     loading=1;if(!rows.length)rows=[{n:'Loading options',p:'',u:''}];
@@ -1483,6 +1503,7 @@ function closeSearch(){S.sr=null;$('#srch').classList.remove('on');$('#srres').i
 // ---------- actions ----------
 function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},2400)}
 function open(pkg,label){
+  useNote('app',label||pkg);
   if(pkg==='app.moviematch'){openMatch();return}
   if(pkg==='com.letterboxd.letterboxd'){openLb()}
   else if(S.installed[pkg]){TV.launch(pkg)}
@@ -1514,7 +1535,7 @@ function press(long){
   var z=S.zone,n=S.i[z];
   if(z==='top'){n===0?openMatch():n===1?openDrawer('all'):openSettings();return}
   if(z==='search'){if(!long)startTyping();return}
-  if(z==='tabs'){S.ptabPicked=true;S.ptab=PTABS[n].id;S.i.picks=0;renderPicks();focusHome();return}
+  if(z==='tabs'){S.ptabPicked=true;S.ptab=PTABS[n].id;useNote('row',PTABS[n].l);S.i.picks=0;renderPicks();focusHome();return}
   if(z==='apps'){
     var p=S.pins[n];if(!p)return;
     if(long){
@@ -1553,7 +1574,7 @@ function key(k){
   if(z==='tabs'&&k==='ArrowDown'&&PTABS[S.i.tabs].id!==S.ptab){clearTimeout(key.tt);S.ptab=PTABS[S.i.tabs].id;S.i.picks=0;renderPicks();L=lens()}
   if(z==='tabs'&&(k==='ArrowRight'||k==='ArrowLeft')){ // moving along the tabs shows each row right away, no OK needed
     S.ptabPicked=true;focusHome();clearTimeout(key.tt);
-    key.tt=setTimeout(function(){var id=PTABS[S.i.tabs].id;if(S.zone==='tabs'&&S.ptab!==id){S.ptab=id;S.i.picks=0;renderPicks();focusHome()}},220);
+    key.tt=setTimeout(function(){var id=PTABS[S.i.tabs].id;if(S.zone==='tabs'&&S.ptab!==id){useNote('row',PTABS[S.i.tabs].l);S.ptab=id;S.i.picks=0;renderPicks();focusHome()}},220);
     return;
   }
   var order=['top','search','tabs','picks','apps'].filter(function(x){return x!=='picks'||L[x]>0}),zi=order.indexOf(z);
