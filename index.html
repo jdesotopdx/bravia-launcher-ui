@@ -66,8 +66,8 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
 #srres{left:80px;top:226px;width:1760px;height:820px;overflow:hidden}
 #srin{display:grid;grid-template-columns:repeat(5,1fr);gap:24px;padding:10px 16px 0;transition:transform .25s ease}
 #srin .noimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--noimg);color:var(--dim);font-size:26px;padding:24px;text-align:center}
-#ptabs{left:96px;top:292px;display:flex;gap:40px}
-.pt{font-size:28px;font-weight:500;color:var(--dim);padding:6px 2px;border-radius:12px}
+#ptabs{left:96px;right:96px;top:292px;display:flex;gap:40px;overflow:hidden;white-space:nowrap;padding:0 20px;margin:0 -20px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 48px),transparent)}
+.pt{flex:none;font-size:28px;font-weight:500;color:var(--dim);padding:6px 2px;border-radius:12px}
 .pt.on{color:var(--ink);font-weight:600}
 .pt.f{background:var(--focusbg);color:var(--focusfg);padding:6px 22px;margin:0 -20px}
 #picks{left:96px;top:356px;display:flex;gap:28px;width:1728px;height:400px;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
@@ -451,7 +451,7 @@ function tileHTML(p,key,label){
 }
 
 // ---------- home render ----------
-var PTABS=[{id:'cw',l:'Continue watching'},{id:'tonight',l:'Tonight'},{id:'gems',l:'Hidden gems'},{id:'mood',l:'In the mood'},{id:'later',l:'Watch later'}];
+var PTABS=[{id:'cw',l:'Continue watching'},{id:'tonight',l:'Tonight'},{id:'docs',l:'Docs'},{id:'gems',l:'Hidden gems'},{id:'mood',l:'In the mood'},{id:'later',l:'Watch later'}];
 // Christmas and Queer Christmas tabs, Nov 20 through Jan 6, right after Tonight.
 (function(){var d=new Date(),m=d.getMonth(),n=d.getDate();if((m===10&&n>=20)||m===11||(m===0&&n<=6)){var D=window.__DATA||{},t=[];if((D.xmas||[]).length)t.push({id:'xmas',l:'Christmas'});if((D.xshows||[]).length)t.push({id:'xshows',l:'Christmas Shows'});if((D.qxmas||[]).length)t.push({id:'qxmas',l:'Queer Christmas'});PTABS.splice.apply(PTABS,[2,0].concat(t))}})();
 // Obama's favorite films of 2026, right after Tonight and the holiday tabs.
@@ -459,10 +459,13 @@ var PTABS=[{id:'cw',l:'Continue watching'},{id:'tonight',l:'Tonight'},{id:'gems'
 function picks(){
   if(S.ptab==='cw')return W.map(function(c){return{t:c.t,sub:c.sub,img:c.img,data:true,p:c.p,portrait:c.portrait,w:c}});
   if(S.ptab==='xshows')return (DATA.xshows||[]).map(function(c){return{t:c.t,sub:c.se+'  \u00b7  '+c.y,img:'xmas/'+c.img+'.jpg',ep:c}});
+  if(S.ptab==='docs')return docsList().map(function(c){return{t:c.t,sub:c.y||'',img:'posters/'+c.img+'.jpg',it:c}});
   if(S.ptab==='mood')return MD_MOODS.map(function(m){return{t:m.a,sub:m.b,mood:m.id}});
   var src=S.ptab==='gems'?(DATA.gems||[]):S.ptab==='later'?laterList():S.ptab==='xmas'?(DATA.xmas||[]):S.ptab==='qxmas'?(DATA.qxmas||[]):S.ptab==='obama'?(DATA.obama||[]):DATA.tonight;
   return src.map(function(c){return{t:c.t,sub:c.y||'',img:'posters/'+c.img+'.jpg',tr:c.tr,it:c}});
 }
+// Docs: the documentaries on the Letterboxd watchlist, newest additions first, minus anything already watched. Updates with the TV's daily Letterboxd read.
+function docsList(){try{var L=LBd();return lbUnseen(lbItems(L.wl.filter(function(h){var f=L.f[h];return f&&(f.g||[]).indexOf('Documentary')>=0})))}catch(e){return[]}}
 function pickImg(c){return c.img?'<img src="'+c.img.replace(/"/g,'&quot;')+'"'+(c.tr?' onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+c.tr+'/hqdefault.jpg\'"':'')+'>':'<div class="noimg">'+esc(c.t)+'</div>'}
 function heroTint(){
   try{var im=document.querySelector('.pk.hero .im img'),bg=document.querySelector('.pk.hero .bg');if(!im||!bg)return;
@@ -483,7 +486,10 @@ function renderPicks(){
     h+='<div class="pk'+(c.ep?' ep':'')+'" data-n="'+n+'"><div class="im">'+pickImg(c)+bar+'</div><div class="tt">'+esc(c.t)+'</div><div class="lf">'+esc(c.sub||'')+'</div></div>';
   });
   $('#picks').innerHTML=h;
+  ptabsScroll(S.zone==='tabs'?S.i.tabs:PTABS.findIndex(function(t){return t.id===S.ptab}));
 }
+// The tab row slides sideways so the chosen tab is always fully on screen.
+function ptabsScroll(n){var b=$('#ptabs'),e=b&&b.children[n];if(!e)return;var l=e.offsetLeft-24,r=e.offsetLeft+e.offsetWidth+24;if(l<b.scrollLeft)b.scrollLeft=l;else if(r>b.scrollLeft+b.clientWidth)b.scrollLeft=r-b.clientWidth}
 function renderHome(){
   $('#apps').innerHTML=S.pins.map(function(a,n){return '<div class="app" data-n="'+n+'">'+tileHTML(a.p,a.i,a.l)+'</div>'}).join('');
   loadWatchNext();
@@ -515,6 +521,7 @@ function focusHome(){
   if(z==='top')el=(n===0?$('#bMM'):n===1?$('#bApps'):$('#bSet'));
   if(z==='search')el=$('#pill');
   if(z==='tabs')el=$('#ptabs').children[n];
+  ptabsScroll(z==='tabs'?n:PTABS.findIndex(function(t){return t.id===S.ptab}));
   if(z==='picks')el=$('#picks').children[n];
   if(z==='apps')el=$('#apps').children[n];
   if(el)el.classList.add('f');
@@ -1264,6 +1271,7 @@ function lbApply(){
   if(z.wl&&z.wl.length){L.wl=ok(z.wl);DATA.pool=lbItems(L.wl)}
   if(z.rc&&z.rc.length)L.rc=ok(z.rc);
   if(z.ls&&z.ls.length)L.ls=z.ls.map(function(l){return {n:l.n,k:'mine',b:l.b,f:ok(l.f)}}).filter(function(l){return l.f.length}).concat((L.ls||[]).filter(function(l){return l.k==='liked'}));
+  try{if(S&&S.ptab==='docs'&&document.getElementById('picks'))renderPicks()}catch(e){}
 }
 // A film added since the last build has no poster in the app yet: show Letterboxd's own poster instead.
 function lbPoster(h){var f=(LBd().f||{})[h];return f&&f.p?f.p:(srPosters()[h]||'')}
