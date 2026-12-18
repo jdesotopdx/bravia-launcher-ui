@@ -74,6 +74,7 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
 .pk{flex:none;width:252px}
 .pk .im{width:252px;height:378px;border-radius:20px;overflow:hidden;background:var(--tile);position:relative;transition:transform .16s}
 .pk .im img{width:100%;height:100%;object-fit:cover;display:block}
+.pk.ep,.pk.ep .im{width:532px}
 .pk.hero{width:812px}
 .pk.hero .im{width:812px}
 .pk.hero .bg{position:absolute;inset:0;background:linear-gradient(120deg,var(--tint,#3a2c3f),#120e16)}
@@ -452,11 +453,12 @@ function tileHTML(p,key,label){
 // ---------- home render ----------
 var PTABS=[{id:'cw',l:'Continue watching'},{id:'tonight',l:'Tonight'},{id:'gems',l:'Hidden gems'},{id:'mood',l:'In the mood'},{id:'later',l:'Watch later'}];
 // Christmas and Queer Christmas tabs, Nov 20 through Jan 6, right after Tonight.
-(function(){var d=new Date(),m=d.getMonth(),n=d.getDate();if((m===10&&n>=20)||m===11||(m===0&&n<=6)){var D=window.__DATA||{},t=[];if((D.xmas||[]).length)t.push({id:'xmas',l:'Christmas'});if((D.qxmas||[]).length)t.push({id:'qxmas',l:'Queer Christmas'});PTABS.splice.apply(PTABS,[2,0].concat(t))}})();
+(function(){var d=new Date(),m=d.getMonth(),n=d.getDate();if((m===10&&n>=20)||m===11||(m===0&&n<=6)){var D=window.__DATA||{},t=[];if((D.xmas||[]).length)t.push({id:'xmas',l:'Christmas'});if((D.xshows||[]).length)t.push({id:'xshows',l:'Christmas Shows'});if((D.qxmas||[]).length)t.push({id:'qxmas',l:'Queer Christmas'});PTABS.splice.apply(PTABS,[2,0].concat(t))}})();
 // Obama's favorite films of 2026, right after Tonight and the holiday tabs.
 (function(){if(((window.__DATA||{}).obama||[]).length){var i=PTABS.findIndex(function(x){return x.id==='gems'});PTABS.splice(i<0?2:i,0,{id:'obama',l:"Obama's 2026"})}})();
 function picks(){
   if(S.ptab==='cw')return W.map(function(c){return{t:c.t,sub:c.sub,img:c.img,data:true,p:c.p,portrait:c.portrait,w:c}});
+  if(S.ptab==='xshows')return (DATA.xshows||[]).map(function(c){return{t:c.t,sub:c.se+'  \u00b7  '+c.y,img:'xmas/'+c.img+'.jpg',ep:c}});
   if(S.ptab==='mood')return MD_MOODS.map(function(m){return{t:m.a,sub:m.b,mood:m.id}});
   var src=S.ptab==='gems'?(DATA.gems||[]):S.ptab==='later'?laterList():S.ptab==='xmas'?(DATA.xmas||[]):S.ptab==='qxmas'?(DATA.qxmas||[]):S.ptab==='obama'?(DATA.obama||[]):DATA.tonight;
   return src.map(function(c){return{t:c.t,sub:c.y||'',img:'posters/'+c.img+'.jpg',tr:c.tr,it:c}});
@@ -478,7 +480,7 @@ function renderPicks(){
   list.forEach(function(c,n){
     var bar=c.p>0?'<div class="bar"><i style="width:'+Math.round(c.p*100)+'%"></i></div>':'';
     if(c.mood){h+='<div class="pk" data-n="'+n+'"><div class="im"><div class="mdc"><b>'+esc(c.t)+'</b><span>'+esc(c.sub)+'</span></div></div></div>';return}
-    h+='<div class="pk" data-n="'+n+'"><div class="im">'+pickImg(c)+bar+'</div><div class="tt">'+esc(c.t)+'</div><div class="lf">'+esc(c.sub||'')+'</div></div>';
+    h+='<div class="pk'+(c.ep?' ep':'')+'" data-n="'+n+'"><div class="im">'+pickImg(c)+bar+'</div><div class="tt">'+esc(c.t)+'</div><div class="lf">'+esc(c.sub||'')+'</div></div>';
   });
   $('#picks').innerHTML=h;
 }
@@ -516,9 +518,9 @@ function focusHome(){
   if(z==='picks')el=$('#picks').children[n];
   if(z==='apps')el=$('#apps').children[n];
   if(el)el.classList.add('f');
-  // Picks: every card is 252 wide on a 280 pitch; keep the focused card on screen.
-  var list=picks(),x=0;
-  if(z==='picks'&&n>=5)x=-((n-5)*280);
+  // Picks: keep the focused card on screen (posters are 252 wide, show episodes 532, all 28 apart).
+  var x=0;
+  if(z==='picks'&&el){var r=el.offsetLeft+el.offsetWidth;if(r>1652)x=-(r-1652)}
   $('#picks').style.transform='translateX('+x+'px)';
   var a=S.i.apps,vis=7,total=S.pins.length,sh=Math.min(Math.max(0,total-vis),Math.max(0,a-(vis-2)))*248;
   $('#apps').style.transform='translateX('+(z==='apps'?-sh:0)+'px)';
@@ -1549,6 +1551,8 @@ function press(long){
   }
   var c=picks()[n];if(!c)return;
   if(c.mood){openMood(c.mood);return}
+  if(c.ep){var e=c.ep;useNote('show',e.t);toast('Opening '+e.show+' on Disney+  \u00b7  '+e.se);
+    try{TV.launchUri(deepLink(e.u,e.app),e.app)}catch(x){open(e.app,'Disney+')}return}
   if(c.w){
     var w=c.w;
     if(long){openSheet(w.t,[{l:'Resume',v:w.app,f:function(){TV.launchUri(w.uri,w.pkg)}},{l:'Open '+w.app,f:function(){TV.launch(w.pkg)}},{l:'Cancel',f:function(){}}]);return}
