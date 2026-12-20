@@ -75,6 +75,13 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
 .pk .im{width:252px;height:378px;border-radius:20px;overflow:hidden;background:var(--tile);position:relative;transition:transform .16s}
 .pk .im img{width:100%;height:100%;object-fit:cover;display:block}
 .pk.ep,.pk.ep .im{width:532px}
+#xsub{left:96px;right:96px;top:352px;display:none;gap:14px;overflow:hidden;white-space:nowrap;padding:4px 20px;margin:0 -20px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 48px),transparent)}
+.xs{flex:none;font-size:22px;font-weight:500;color:var(--dim);padding:7px 18px;border-radius:999px;background:var(--chip)}
+.xs.on{color:var(--ink);background:var(--chipon);font-weight:600}
+.xs.f{background:var(--focusbg);color:var(--focusfg)}
+#page.xsm #xsub{display:flex}
+#page.xsm #picks{top:420px}
+#page.xsm .pk.ep .im{height:300px}
 .pk.hero{width:812px}
 .pk.hero .im{width:812px}
 .pk.hero .bg{position:absolute;inset:0;background:linear-gradient(120deg,var(--tint,#3a2c3f),#120e16)}
@@ -291,6 +298,7 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
   </div>
   <div id="pill" class="abs"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><form id="qf" action="#"><input id="qin" type="text" placeholder="Search films and shows" readonly autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form></div>
   <div id="ptabs" class="abs"></div>
+  <div id="xsub" class="abs"></div>
   <div id="picks" class="abs"></div>
   <div id="shelf" class="abs"><div id="apps"></div></div>
  </div>
@@ -399,7 +407,7 @@ var BUILT={};DEFAULT_PINS.forEach(function(d){if(d.i)BUILT[d.p]=d.i});
 var HIDE_RE=/^(com\.sony\.|com\.sonypicturescore|com\.sonyericsson\.|com\.google\.android\.play\.games|com\.google\.android\.videos|tv\.samba\.)/;
 /* Pins added after the first release: saved pin lists on the TV get them once. */
 var PIN_ADDS=[{v:2,pins:['com.disney.disneyplus','com.hulu.livingroomplus']},{v:3,pins:['com.wnba.centercourt']},{v:4,pins:['com.peacocktv.peacockandroid','com.cbs.ott']}];
-var S={apps:[],installed:{},pins:[],hidden:[],zone:'apps',i:{top:0,search:0,tabs:0,picks:0,apps:0},typing:false,sr:null,ptab:'cw',drawer:false,tab:'all',gi:0,tabf:true,sheet:null,sheetI:0,
+var S={apps:[],installed:{},pins:[],hidden:[],zone:'apps',i:{top:0,search:0,tabs:0,sub:0,picks:0,apps:0},xs:0,typing:false,sr:null,ptab:'cw',drawer:false,tab:'all',gi:0,tabf:true,sheet:null,sheetI:0,
   set:{on:false,screen:'main',i:0},mm:null,mode:{}};
 
 function loadState(){
@@ -458,7 +466,7 @@ var PTABS=[{id:'cw',l:'Continue watching'},{id:'tonight',l:'Tonight'},{id:'docs'
 (function(){if(((window.__DATA||{}).obama||[]).length){var i=PTABS.findIndex(function(x){return x.id==='gems'});PTABS.splice(i<0?2:i,0,{id:'obama',l:"Obama's 2026"})}})();
 function picks(){
   if(S.ptab==='cw')return W.map(function(c){return{t:c.t,sub:c.sub,img:c.img,data:true,p:c.p,portrait:c.portrait,w:c}});
-  if(S.ptab==='xshows')return (DATA.xshows||[]).map(function(c){return{t:c.t,sub:c.se+'  \u00b7  '+c.y,img:'xmas/'+c.img+'.jpg',ep:c}});
+  if(S.ptab==='xshows'){var g=xsGroups()[S.xs]||'';return (DATA.xshows||[]).filter(function(c){return c.show===g}).map(function(c){return{t:c.t,sub:(c.from?c.from+'  \u00b7  ':'')+c.se+'  \u00b7  '+(c.svc||c.y),img:'xmas/'+c.img+'.jpg',ep:c}})}
   if(S.ptab==='docs')return docsList().map(function(c){return{t:c.t,sub:c.y||'',img:'posters/'+c.img+'.jpg',it:c}});
   if(S.ptab==='mood')return MD_MOODS.map(function(m){return{t:m.a,sub:m.b,mood:m.id}});
   var src=S.ptab==='gems'?(DATA.gems||[]):S.ptab==='later'?laterList():S.ptab==='xmas'?(DATA.xmas||[]):S.ptab==='qxmas'?(DATA.qxmas||[]):S.ptab==='obama'?(DATA.obama||[]):DATA.tonight;
@@ -466,6 +474,9 @@ function picks(){
 }
 // Docs: the documentaries on the Letterboxd watchlist, newest additions first, minus anything already watched. Updates with the TV's daily Letterboxd read.
 function docsList(){try{var L=LBd();return lbUnseen(lbItems(L.wl.filter(function(h){var f=L.f[h];return f&&(f.g||[]).indexOf('Documentary')>=0})))}catch(e){return[]}}
+// Christmas Shows: one chip per show, in the order the shows appear in the data.
+function xsGroups(){var a=[];(DATA.xshows||[]).forEach(function(c){if(a.indexOf(c.show)<0)a.push(c.show)});return a}
+function xsScroll(n){var b=$('#xsub'),e=b&&b.children[n];if(!e)return;var l=e.offsetLeft-24,r=e.offsetLeft+e.offsetWidth+24;if(l<b.scrollLeft)b.scrollLeft=l;else if(r>b.scrollLeft+b.clientWidth)b.scrollLeft=r-b.clientWidth}
 function pickImg(c){return c.img?'<img decoding="async" src="'+c.img.replace(/"/g,'&quot;')+'"'+(c.tr?' onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+c.tr+'/hqdefault.jpg\'"':'')+'>':'<div class="noimg">'+esc(c.t)+'</div>'}
 function heroTint(){
   try{var im=document.querySelector('.pk.hero .im img'),bg=document.querySelector('.pk.hero .bg');if(!im||!bg)return;
@@ -474,7 +485,10 @@ function heroTint(){
     if(im.complete)go();else im.onload=go}catch(e){}
 }
 function renderPicks(){
-  var list=picks(),h='';
+  var list=picks(),h='',xo=S.ptab==='xshows';
+  $('#page').classList.toggle('xsm',xo);
+  $('#xsub').innerHTML=xo?xsGroups().map(function(g,n){return '<div class="xs'+(S.xs===n?' on':'')+'">'+esc(g)+'</div>'}).join(''):'';
+  if(xo)xsScroll(S.zone==='sub'?S.i.sub:S.xs);
   $('#ptabs').innerHTML=PTABS.map(function(t,n){return '<div class="pt'+(S.ptab===t.id?' on':'')+(S.zone==='tabs'&&S.i.tabs===n?' f':'')+'">'+t.l+'</div>'}).join('');
   if(!list.length){
     $('#picks').innerHTML='<div class="empty">'+(S.ptab==='cw'?(W.noperm?'Allow TV listings access so Netflix, Prime and Plex can show up here':'Start something in Netflix, Prime Video or Plex and it appears here'):S.ptab==='gems'?'Hidden gems arrive with the Letterboxd sync':S.ptab==='later'?'Choose Watch later on any film or show page and it waits here':'Add films to your Letterboxd watchlist and they show up here')+'</div>';
@@ -521,6 +535,7 @@ function focusHome(){
   if(z==='top')el=(n===0?$('#bMM'):n===1?$('#bApps'):$('#bSet'));
   if(z==='search')el=$('#pill');
   if(z==='tabs')el=$('#ptabs').children[n];
+  if(z==='sub'){el=$('#xsub').children[n];xsScroll(n)}
   ptabsScroll(z==='tabs'?n:PTABS.findIndex(function(t){return t.id===S.ptab}));
   if(z==='picks')el=$('#picks').children[n];
   if(z==='apps')el=$('#apps').children[n];
@@ -532,7 +547,7 @@ function focusHome(){
   var a=S.i.apps,vis=7,total=S.pins.length,sh=Math.min(Math.max(0,total-vis),Math.max(0,a-(vis-2)))*248;
   $('#apps').style.transform='translateX('+(z==='apps'?-sh:0)+'px)';
 }
-function lens(){return{top:3,search:1,tabs:PTABS.length,picks:picks().length,apps:S.pins.length}}
+function lens(){return{top:3,search:1,tabs:PTABS.length,sub:S.ptab==='xshows'?xsGroups().length:0,picks:picks().length,apps:S.pins.length}}
 
 // ---------- drawer ----------
 function drawerList(){
@@ -1547,6 +1562,7 @@ function press(long){
   if(z==='top'){n===0?openMatch():n===1?openDrawer('all'):openSettings();return}
   if(z==='search'){if(!long)startTyping();return}
   if(z==='tabs'){S.ptabPicked=true;S.ptab=PTABS[n].id;useNote('row',PTABS[n].l);S.i.picks=0;renderPicks();focusHome();return}
+  if(z==='sub'){S.xs=n;S.i.picks=0;renderPicks();S.zone='picks';focusHome();return}
   if(z==='apps'){
     var p=S.pins[n];if(!p)return;
     if(long){
@@ -1560,8 +1576,8 @@ function press(long){
   }
   var c=picks()[n];if(!c)return;
   if(c.mood){openMood(c.mood);return}
-  if(c.ep){var e=c.ep;useNote('show',e.t);toast('Opening '+e.show+' on Disney+  \u00b7  '+e.se);
-    try{TV.launchUri(deepLink(e.u,e.app),e.app)}catch(x){open(e.app,'Disney+')}return}
+  if(c.ep){var e=c.ep;useNote('show',e.t);var svc=e.svc||'Disney+';toast('Opening '+(e.from||e.show)+' on '+svc+'  \u00b7  '+e.se);
+    try{TV.launchUri(deepLink(e.u,e.app),e.app)}catch(x){open(e.app,svc)}return}
   if(c.w){
     var w=c.w;
     if(long){openSheet(w.t,[{l:'Resume',v:w.app,f:function(){TV.launchUri(w.uri,w.pkg)}},{l:'Open '+w.app,f:function(){TV.launch(w.pkg)}},{l:'Cancel',f:function(){}}]);return}
@@ -1590,7 +1606,14 @@ function key(k){
     key.tt=setTimeout(function(){var id=PTABS[S.i.tabs].id;if(S.zone==='tabs'&&S.ptab!==id){useNote('row',PTABS[S.i.tabs].l);S.ptab=id;S.i.picks=0;renderPicks();focusHome()}},220);
     return;
   }
-  var order=['top','search','tabs','picks','apps'].filter(function(x){return x!=='picks'||L[x]>0}),zi=order.indexOf(z);
+  if(z==='sub'&&(k==='ArrowRight'||k==='ArrowLeft')){
+    focusHome();clearTimeout(key.st);
+    key.st=setTimeout(function(){if(S.zone==='sub'&&S.xs!==S.i.sub){S.xs=S.i.sub;useNote('row','Christmas Shows: '+xsGroups()[S.xs]);S.i.picks=0;renderPicks();focusHome()}},220);
+    return;
+  }
+  if(z==='sub'&&k==='ArrowDown'&&S.xs!==S.i.sub){clearTimeout(key.st);S.xs=S.i.sub;S.i.picks=0;renderPicks();L=lens()}
+  if(z==='tabs'&&k==='ArrowDown'&&S.ptab==='xshows')S.i.sub=S.xs;
+  var order=['top','search','tabs','sub','picks','apps'].filter(function(x){return (x!=='picks'&&x!=='sub')||L[x]>0}),zi=order.indexOf(z);
   if(zi<0){zi=0}
   if(k==='ArrowDown'){S.zone=order[Math.min(order.length-1,zi+1)]}
   if(k==='ArrowUp'){S.zone=order[Math.max(0,zi-1)];if(S.zone==='top')S.i.top=1}
