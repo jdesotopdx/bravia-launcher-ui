@@ -1,5 +1,5 @@
 {
- "v": 186,
+ "v": 188,
  "files": [
   "index.html",
   "watch.js",
@@ -2099,7 +2099,7 @@
   "xmas/xs-24.jpg": "4d34109d336e"
  },
  "apk": {
-  "v": 186,
+  "v": 188,
   "url": "https://raw.githubusercontent.com/jdesotopdx/bravia-launcher-ui/main/home.apk"
  }
 }
