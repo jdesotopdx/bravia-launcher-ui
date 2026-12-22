@@ -204,8 +204,26 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
 /* Film page: trailer on top, where to watch below. */
 #ftr{left:96px;top:96px;width:960px;height:540px;border-radius:28px;overflow:hidden;background:#000 center/cover no-repeat;box-shadow:0 30px 80px rgba(0,0,0,.4)}
 #ftr iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
-#bighint{left:50%;bottom:56px;transform:translateX(-50%);z-index:4;padding:16px 32px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font-size:26px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
-#bighint.on{opacity:1}#bighint b{margin-right:24px}
+/* A still over the player while YouTube draws its own buttons and title at the start; it fades once they are gone. */
+#trcov{position:absolute;inset:0;z-index:1;background:#000 center/cover no-repeat;transition:opacity .4s}
+#trcov.off{opacity:0}
+/* Trailer controls: the launcher's own bar over the full-screen trailer (title, time, progress, what each button does). */
+#tbar{left:0;right:0;bottom:0;height:280px;z-index:4;padding:0 96px 56px;display:flex;flex-direction:column;justify-content:flex-end;gap:24px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.86));color:#fff;opacity:0;transition:opacity .25s;pointer-events:none}
+#tbar.on{opacity:1}
+.tb1{display:flex;align-items:flex-end;justify-content:space-between;gap:48px}
+.tbt{min-width:0}
+.tbt span{display:block;font-size:20px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,255,255,.66);margin-bottom:8px}
+.tbt b{display:block;font-size:44px;font-weight:600;letter-spacing:-.8px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbk{flex:none;display:flex;gap:40px;font-size:24px;color:rgba(255,255,255,.72);white-space:nowrap;padding-bottom:6px}
+.tbk span{display:flex;align-items:center;gap:12px}
+.tbk b{color:#fff;font-weight:600}
+.tbk svg{width:14px;height:18px;fill:#fff;display:block}
+.tb2{display:flex;align-items:center;gap:24px;font-size:26px;font-weight:500;font-variant-numeric:tabular-nums}
+#tbc,#tbd{flex:none;min-width:64px}#tbd{text-align:right;color:rgba(255,255,255,.72)}
+.tbtr{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.28);overflow:hidden}
+#tbf{display:block;height:100%;width:0;border-radius:4px;background:#fff}
+#trchip{left:120px;top:566px;z-index:2;height:46px;padding:0 20px;border-radius:23px;display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.72);color:rgba(255,255,255,.8);font-size:22px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+#trchip.on{opacity:1}#trchip b{color:#fff;font-weight:600}
 #finfo{left:1104px;top:96px;width:720px}
 #finfo h1{font-size:64px;font-weight:600;letter-spacing:-1.2px;line-height:1.05}
 #finfo .y{font-size:28px;color:var(--dim);margin-top:12px}
@@ -315,14 +333,14 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
  <div id="mm" class="ov">
   <div id="meb" class="abs">Christmas Special</div><div id="mh" class="abs"></div><div id="msub" class="abs"></div><div id="mdeck" class="abs"></div>
   <div id="who" class="abs"></div>
-  <div id="vote" class="abs"><div class="vb" id="vno">◀  Skip</div><div id="vp"></div><div class="vb" id="vyes">Save  ▶</div></div>
+  <div id="vote" class="abs"><div class="vb" id="vno">◀︎  Skip</div><div id="vp"></div><div class="vb" id="vyes">Save  ▶︎</div></div>
   <div id="vt" class="abs"></div><div id="vy" class="abs"></div>
   <div id="res" class="abs"></div><div id="rhint" class="abs"></div>
  </div>
  <div id="mood" class="ov"><div id="mdh" class="abs"></div><div id="mdsub" class="abs"></div><div id="mdopts" class="abs"></div><div id="mdres" class="abs"></div><div id="mdhint" class="abs"></div></div>
  <div id="lb" class="ov"><div id="lbtop" class="abs"></div><div id="lbbody" class="abs"></div></div>
  <div id="srch" class="ov"><div id="srh" class="abs"></div><div id="srsub" class="abs"></div><div id="srres" class="abs"></div></div>
- <div id="film" class="ov"><div id="ftr" class="abs"></div><div id="bighint" class="abs"></div><div id="finfo" class="abs"></div><div id="fof" class="abs"></div></div>
+ <div id="film" class="ov"><div id="ftr" class="abs" inert></div><div id="trchip" class="abs"><b>OK</b>Full screen</div><div id="tbar" class="abs"><div class="tb1"><div class="tbt"><span id="tbs">Trailer</span><b id="tbn"></b></div><div class="tbk"><span><b>OK</b><i id="tbo" style="font-style:normal">Pause</i></span><span><b><svg viewBox="0 0 14 18"><path d="M12 1v16L1 9z"/></svg></b><b><svg viewBox="0 0 14 18"><path d="M2 1v16l11-8z"/></svg></b>10 seconds</span><span><b>Back</b>Close</span></div></div><div class="tb2"><span id="tbc"></span><div class="tbtr"><i id="tbf"></i></div><span id="tbd"></span></div></div><div id="finfo" class="abs"></div><div id="fof" class="abs"></div></div>
  <div id="sheet"><div id="sbox"><h3 id="sh"></h3><div id="sopts"></div></div></div>
  <div id="toast"></div>
 </div>
@@ -722,7 +740,7 @@ function renderMatch(){
   matchLook();
   if(m.screen==='who'){
     $('#mh').textContent='Movie Match';$('#msub').textContent=m.ed==='xmas'?'Who is playing? '+deck().length+' holiday films':'Who is playing?';
-    if(m.season){$('#rhint').style.display='block';$('#rhint').textContent=m.zone==='deck'?'◀ ▶ Switch between Christmas Special and Your lists  ·  ▼ Back to players':'▲ Switch to '+(m.ed==='xmas'?'Your lists':'Christmas Special')+'  ·  OK starts'}
+    if(m.season){$('#rhint').style.display='block';$('#rhint').textContent=m.zone==='deck'?'◀︎ ▶︎ Switch between Christmas Special and Your lists  ·  ▼ Back to players':'▲ Switch to '+(m.ed==='xmas'?'Your lists':'Christmas Special')+'  ·  OK starts'}
     $('#who').style.display='flex';
     $('#who').innerHTML=PLAYERS.map(function(p,n){return '<div class="card'+(n===m.i&&m.zone!=='deck'?' f':'')+'"><div class="ph"><img src="'+(m.ed==='xmas'?'xmas/who-'+p.id+'.jpg':p.img)+'" onerror="this.outerHTML=\'<b>'+p.l.charAt(0)+'</b>\'"></div><div class="nm">'+p.l+'</div></div>'}).join('');
     return;
@@ -730,7 +748,7 @@ function renderMatch(){
   if(m.screen==='vote'){
     var who=matchPlayers()[m.turn],c=d[m.card];
     $('#mh').textContent=playerName(who)+'  ·  '+(m.card+1)+' of '+d.length;
-    $('#msub').textContent='▶ Save to Watch later  ·  ◀ Skip  ·  ▼ Trailer  ·  ▲ Done for tonight  ·  Back undoes';
+    $('#msub').textContent='▶︎ Save to Watch later  ·  ◀︎ Skip  ·  ▼ Trailer  ·  ▲ Done for tonight  ·  Back undoes';
     $('#vote').style.display='flex';$('#vote').classList.add('on');
     $('#vno').className='vb'+(m.vi===0?' f':'');$('#vyes').className='vb'+(m.vi===1?' f':'');
     $('#vp').innerHTML=posterImg(c);
@@ -877,18 +895,21 @@ function openFilm(it){
       if(!S.film||S.film.it!==it)return;
       var w2=watchFor(it)||w,r2=filmRows(w2);
       if(!r2.length&&w&&w.offers&&w.offers.length)r2=filmRows(w);
-      S.film.loading=0;S.film.rows=withLater(r2,it);S.film.i=0;
+      var cur=S.film.rows[S.film.i],onLater=!!(cur&&cur.later);
+      S.film.loading=0;S.film.rows=withLater(r2,it);
+      S.film.i=onLater?S.film.rows.length-1:Math.min(S.film.i,S.film.rows.length-1); // the answer arriving never moves the focus off the row you are on
       var st=$('#finfo .fr');if(st)st.textContent=filmStatus(w2,r2);
-      if(!S.film.tr&&w2&&w2.trailer){S.film.tr=w2.trailer;playTrailer(w2.trailer)}
-      if(!r2.length&&S.film.tr)S.film.onTr=true;
+      if(!S.film.tr&&w2&&w2.trailer&&!ytSkip(S.film,w2.trailer)){S.film.tr=w2.trailer;playTrailer(w2.trailer)}
+      if(!r2.length&&S.film.tr&&!S.film.touched)S.film.onTr=true; // only before the first press: never pull the focus away later
       renderFilm();
     });
   }
-  S.film={it:it,i:0,rows:withLater(rows,it),loading:loading,tr:it.tr||(w&&w.trailer)||null};
+  var t0=it.tr||(w&&w.trailer)||null;if(t0&&ytBad()[t0])t0=null;
+  S.film={it:it,i:0,rows:withLater(rows,it),loading:loading,tr:t0,fail:{}};
   var tr=$('#ftr');tr.innerHTML='';
   var pu=lbPoster(it.img);tr.style.backgroundImage='url(posters/'+it.img+'.jpg)'+(pu?',url('+pu+')':'');tr.style.backgroundSize='auto 100%';
   if(S.film.tr){playTrailer(S.film.tr);if(!rows.length)S.film.onTr=true}
-  else ytFind(it,function(tid){if(S.film&&S.film.it===it&&!S.film.tr){S.film.tr=tid;playTrailer(tid);if(!S.film.rows.some(function(r){return !r.later})){S.film.onTr=true;renderFilm()}}});
+  else ytFind(it,function(tid){if(S.film&&S.film.it===it&&!S.film.tr){S.film.tr=tid;playTrailer(tid);if(!S.film.rows.some(function(r){return !r.later})&&!S.film.touched){S.film.onTr=true;renderFilm()}}});
   var D=(LBd().f||{})[it.img]||null;
   $('#finfo').innerHTML='<h1>'+esc(it.t)+'</h1><div class="y">'+esc([it.y||'',D&&D.n?D.n+' min':'',D&&D.d&&D.d.length?D.d.join(', '):''].filter(Boolean).join('  \u00b7  '))+'</div>'
     +(D&&(D.r||(D.g&&D.g.length))?'<div class="rt">'+(D.r?'<b>\u2605 '+D.r.toFixed(1)+'</b>':'')+(D.g&&D.g.length?'<span>'+esc(D.g.join(', '))+'</span>':'')+'</div>':'')
@@ -899,33 +920,76 @@ function openFilm(it){
   renderFilm();$('#film').classList.add('on');
 }
 function playTrailer(tid){
-  var tr=$('#ftr');tr.style.backgroundImage='url(https://i.ytimg.com/vi/'+tid+'/hqdefault.jpg)';tr.style.backgroundSize='';tr.innerHTML='<div id="ytp"></div>';
+  var f0=S.film,tr=$('#ftr');
+  try{if(f0.pl)f0.pl.destroy()}catch(x){}
+  f0.pl=null;f0.ready=false;f0.paused=false;f0.seekAt=0;clearTimeout(f0.cv);f0.cv=null;
+  tr.style.backgroundImage='url(https://i.ytimg.com/vi/'+tid+'/hqdefault.jpg)';tr.style.backgroundSize='';tr.innerHTML='<div id="ytp"></div><div id="trcov" style="background-image:url(https://i.ytimg.com/vi/'+tid+'/hqdefault.jpg)"></div>';
+  f0.shown=false;
+  // If the player has not come up in 15 seconds (YouTube unreachable), treat it like a refusal.
+  clearTimeout(f0.wd);f0.wd=setTimeout(function(){if(S.film===f0&&f0.tr===tid&&!f0.ready)trailerFail(tid,0)},15000);
   ytReady(function(){
-    if(!S.film||S.film.tr!==tid||!$('#ytp'))return;
-    var pv={autoplay:1,controls:0,rel:0,modestbranding:1,playsinline:1,loop:1,playlist:tid,cc_load_policy:0,iv_load_policy:3,disablekb:1,fs:0};
+    if(S.film!==f0||f0.tr!==tid||!$('#ytp'))return;
+    var live=function(){return S.film===f0&&f0.tr===tid};
+    var pv={autoplay:1,controls:0,rel:0,modestbranding:1,playsinline:1,cc_load_policy:0,iv_load_policy:3,disablekb:1,fs:0};
     if(/^https/.test(location.origin))pv.origin=location.origin;
-    S.film.pl=new YT.Player('ytp',{width:960,height:540,videoId:tid,playerVars:pv,events:{
-      onReady:function(e){try{ytTame(e.target);e.target.unMute();e.target.setVolume(100);e.target.playVideo()}catch(x){}},
-      onStateChange:function(e){try{ytTame(e.target)}catch(x){}}}});
+    f0.pl=new YT.Player('ytp',{width:960,height:540,videoId:tid,playerVars:pv,events:{
+      onReady:function(e){if(!live())return;f0.ready=true;clearTimeout(f0.wd);
+        setTimeout(function(){if(live()&&!f0.shown){f0.shown=true;var c=$('#trcov');if(c)c.classList.add('off')}},9000); // the still never outstays 9 seconds, whatever the player reports
+        try{ytTame(e.target);e.target.unMute();e.target.setVolume(100);e.target.playVideo()}catch(x){}if(f0.big)tbar()},
+      onStateChange:function(e){if(!live())return;try{ytTame(e.target)}catch(x){}
+        if(e.data===1){f0.paused=false;f0.played=true;
+          if(!f0.shown&&!f0.cv)f0.cv=setTimeout(function(){f0.cv=null;if(!live())return;f0.shown=true;var c=$('#trcov');if(c)c.classList.add('off')},3200)}
+        else if(e.data===2)f0.paused=true;
+        else if(e.data===0){try{e.target.seekTo(0,true);e.target.playVideo()}catch(x){}} // the trailer loops
+        if(f0.big&&(e.data===1||e.data===2))tbar()},
+      onError:function(e){if(live())trailerFail(tid,e&&e.data)}}});
   });
+}
+// YouTube refused this trailer (removed, private, or its owner blocks playing it outside YouTube), or it never loaded.
+// One more try, because YouTube sometimes refuses a good trailer once; then the next search result; then the poster.
+// A refused trailer is remembered for a week so the film page skips it next time.
+function ytBad(){var b={};try{b=JSON.parse(localStorage.getItem('ytbad')||'{}')||{}}catch(e){}var now=Date.now();Object.keys(b).forEach(function(k){if(now-b[k]>7*864e5)delete b[k]});return b}
+function ytMarkBad(id){var b=ytBad();b[id]=Date.now();var k=Object.keys(b);if(k.length>300)delete b[k[0]];try{localStorage.setItem('ytbad',JSON.stringify(b))}catch(e){}}
+function ytSkip(f,id){return !!((f&&f.fail&&f.fail[id])||ytBad()[id])}
+function trailerFail(tid,code){
+  var f=S.film;if(!f||f.tr!==tid)return;
+  clearTimeout(f.wd);
+  f.fail[tid]=(f.fail[tid]||0)+1;
+  if(f.fail[tid]<2&&!f.played){setTimeout(function(){if(S.film===f&&f.tr===tid)playTrailer(tid)},1500);return}
+  if(code===100||code===101||code===150)ytMarkBad(tid);
+  try{if(localStorage.getItem('yt:'+f.it.img)===tid)localStorage.removeItem('yt:'+f.it.img)}catch(e){}
+  try{if(f.pl)f.pl.destroy()}catch(e){}
+  var was=f.big||f.onTr;
+  f.pl=null;f.ready=false;f.tr=null;
+  if(f.big)closeBig();
+  if(f.onTr){f.onTr=false}
+  var box=$('#ftr'),pu=lbPoster(f.it.img);box.innerHTML='';box.style.backgroundImage='url(posters/'+f.it.img+'.jpg)'+(pu?',url('+pu+')':'');box.style.backgroundSize='auto 100%';
+  renderFilm();
+  var more=Object.keys(f.fail).length<3;
+  if(was)toast(more?'That trailer would not play. Looking for another':'No trailer will play for this one right now');
+  if(more)ytFind(f.it,function(next){if(S.film!==f||f.tr)return;f.tr=next;playTrailer(next);renderFilm()},f.fail);
 }
 // Trailer lookup for any film: first YouTube result for "<title> <year> official trailer", remembered on the TV.
 var HTTPCB={};window.onHttp=function(id,st,t){var f=HTTPCB[id];delete HTTPCB[id];if(f)f(st,t)};
-function ytFind(it,cb){
-  var k='yt:'+it.img;try{var c=localStorage.getItem(k);if(c){cb(c);return}}catch(e){}
+function ytFind(it,cb,skip){
+  skip=skip||{};var bad=ytBad(),no=function(v){return skip[v]||bad[v]};
+  var k='yt:'+it.img;try{var c=localStorage.getItem(k);if(c&&!no(c)){cb(c);return}}catch(e){}
   if(typeof TV==='undefined'||!TV.http)return;
-  var id='yt'+Date.now();
-  HTTPCB[id]=function(st,t){var m=/"videoRenderer":\{"videoId":"([\w-]{11})"/.exec(t||'');if(m){try{localStorage.setItem(k,m[1])}catch(e){}cb(m[1])}};
+  var id='yt'+Date.now()+Math.random();
+  HTTPCB[id]=function(st,t){var re=/"videoRenderer":\{"videoId":"([\w-]{11})"/g,m,pick=null;while(!pick&&(m=re.exec(t||''))){if(!no(m[1]))pick=m[1]}
+    if(pick){try{localStorage.setItem(k,pick)}catch(e){}cb(pick)}};
   try{TV.http(id,'https://www.youtube.com/results?search_query='+encodeURIComponent(it.t+' '+(it.y||'')+' official trailer'),'GET','','{"Accept-Language":"en-US,en"}')}catch(e){}
 }
 function renderFilm(){
   $('#ftr').classList.toggle('f',!!S.film.onTr);
+  $('#trchip').classList.toggle('on',!!(S.film.onTr&&S.film.tr&&!S.film.big));
   $('#fof').innerHTML=S.film.rows.map(function(r,n){return '<div class="frow'+(r.later?' lt':'')+(n===S.film.i&&!S.film.onTr?' f':'')+'"><span class="n">'+esc(r.n)+'</span><span class="p'+(r.free?' free':'')+'">'+esc(r.p)+'</span></div>'}).join('');
 }
-function closeFilm(){closeBig();try{if(S.film&&S.film.pl)S.film.pl.destroy()}catch(e){}S.film=null;$('#film').classList.remove('on');$('#ftr').innerHTML='';if(S.sr)renderSearch();if(S.ptab==='later'&&!S.lb&&!S.md){S.i.picks=Math.max(0,Math.min(S.i.picks,laterList().length-1));renderPicks();focusHome()}}
+function closeFilm(){closeBig();if(S.film){clearTimeout(S.film.wd);clearTimeout(S.film.cv)}clearTimeout(seekBy.t);try{if(S.film&&S.film.pl)S.film.pl.destroy()}catch(e){}S.film=null;$('#film').classList.remove('on');$('#trchip').classList.remove('on');$('#ftr').innerHTML='';if(S.sr)renderSearch();if(S.ptab==='later'&&!S.lb&&!S.md){S.i.picks=Math.max(0,Math.min(S.i.picks,laterList().length-1));renderPicks();focusHome()}}
 function filmKey(k){
-  var f=S.film,n=f.rows.length;
-  if(f.big){if(k==='ArrowLeft')seekBy(-10);else if(k==='ArrowRight')seekBy(10);else closeBig();return}
+  var f=S.film,n=f.rows.length;f.touched=true;
+  // Full screen: Left and Right skip, Up and Down only bring the controls up. Back is the one way out, so a stray press never closes the trailer.
+  if(f.big){if(k==='ArrowLeft')seekBy(-10);else if(k==='ArrowRight')seekBy(10);else tbar();return}
   if(f.onTr){if(k==='ArrowDown'&&n){f.onTr=false;renderFilm()}return}
   if(k==='ArrowUp'){if(f.tr){f.onTr=true;renderFilm()}return}
   if(!n)return;
@@ -944,11 +1008,12 @@ function deepLink(u,pkg){
   return '';
 }
 function filmPress(){
-  var f=S.film,r=f.rows[f.i];if(f.big){playPause();setTimeout(function(){bigHint('')},150);return}
-  if(f.onTr){openBig();return}
+  var f=S.film,r=f.rows[f.i];f.touched=true;if(f.big){playPause();return}
+  if(f.onTr){if(f.tr)openBig();return}
   if(r&&r.later){toggleLater(f.it);f.rows[f.i].p=isLater(f.it)?'\u2713 Saved':'Save for later';renderFilm();return}
   if(!r||(!r.u&&!r.pkg))return;
   // Straight into the service's app, on the film's page when the app accepts the link, else the app's home.
+  filmAway();
   if(r.pkg){
     var d=deepLink(r.u||'',r.pkg);
     try{if(d&&TV.launchUri){TV.launchUri(d,r.pkg);return}}catch(e){}
@@ -956,14 +1021,21 @@ function filmPress(){
   }
   if(r.u)TV.web(r.u);
 }
-function openBig(){S.film.big=true;$('#ftr').classList.add('big');bigHint('')}
-function closeBig(){if(S.film)S.film.big=null;$('#ftr').classList.remove('big');var h=$('#bighint');if(h)h.classList.remove('on')}
+// Opening the film in its service: the trailer goes quiet first so it never plays under the other app, and picks up again on the way back.
+function filmAway(){
+  var f=S.film;if(!f||!f.tr||f.paused)return;
+  f.away=true;playPause('pause');
+  setTimeout(function(){if(S.film===f&&f.away&&!document.hidden)filmBack()},5000); // the other app never opened
+}
+function filmBack(){var f=S.film;if(f&&f.away){f.away=false;playPause('play')}}
+function openBig(){var f=S.film;if(!f||!f.tr)return;f.big=true;$('#ftr').classList.add('big');$('#tbn').textContent=f.it.t;renderFilm();tbar()}
+function closeBig(){var was=S.film&&S.film.big;if(S.film)S.film.big=null;$('#ftr').classList.remove('big');tbarHide();if(was&&S.film)renderFilm()}
 function ytReady(cb){
   if(window.YT&&YT.Player){cb();return}
   (window.__ytq=window.__ytq||[]).push(cb);
   if(window.__ytl)return;window.__ytl=1;
   window.onYouTubeIframeAPIReady=function(){var q=window.__ytq||[];window.__ytq=[];q.forEach(function(f){f()})};
-  var sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=function(){window.__ytl=0;try{sc.remove()}catch(e){}};document.head.appendChild(sc);
 }
 // Subtitles stay off, and the YouTube frame never keeps the remote's focus, so OK and the arrows always reach the launcher.
 function ytTame(pl){
@@ -973,10 +1045,30 @@ function ytTame(pl){
   if(document.activeElement&&document.activeElement.tagName==='IFRAME')document.activeElement.blur();
   try{window.focus()}catch(x){}
 }
-setInterval(function(){var a=document.activeElement;if(a&&a.tagName==='IFRAME'){a.blur();try{window.focus()}catch(x){}}},700);
-function seekBy(sec){var f=S.film,pl=f&&f.pl;if(!pl||!pl.getCurrentTime)return;try{var d=pl.getDuration()||0,t=Math.max(0,pl.getCurrentTime()+sec);if(d)t=Math.min(d-1,t);pl.seekTo(t,true);bigHint(fmtT(t)+(d?' / '+fmtT(d):''))}catch(x){}}
-function fmtT(t){t=Math.floor(t);return Math.floor(t/60)+':'+('0'+t%60).slice(-2)}
-function bigHint(msg){var h=$('#bighint');if(!h)return;h.innerHTML=(msg?'<b>'+esc(msg)+'</b>':'')+'OK '+(S.film&&S.film.paused?'Play':'Pause')+'  \u00b7  \u25c0 \u25b6 10 seconds  \u00b7  Back to close';h.classList.add('on');clearTimeout(bigHint.t);bigHint.t=setTimeout(function(){h.classList.remove('on')},3000)}
+setInterval(function(){var a=document.activeElement;if(a&&a.tagName==='IFRAME'){a.blur();try{window.focus()}catch(x){}}},300);
+// Skipping: every press adds to one target, so three quick presses move 30 seconds, and the player is asked once when the presses stop.
+function seekBy(sec){
+  var f=S.film,pl=f&&f.pl;tbar();if(!f||!f.ready||!pl||!pl.getCurrentTime)return;
+  try{var d=pl.getDuration()||0,now=Date.now(),base=(f.seekAt&&now-f.seekAt<1500)?f.seekT:(pl.getCurrentTime()||0),t=Math.max(0,base+sec);
+    if(d)t=Math.min(Math.max(0,d-2),t);
+    f.seekT=t;f.seekAt=now;tbarDraw();
+    clearTimeout(seekBy.t);seekBy.t=setTimeout(function(){try{if(S.film===f&&f.pl===pl)pl.seekTo(t,true)}catch(x){}},200);
+  }catch(x){}
+}
+function fmtT(t){t=Math.max(0,Math.floor(t));return Math.floor(t/60)+':'+('0'+t%60).slice(-2)}
+// The control bar: comes up on any press in full screen, stays while paused or loading, slips away 3 seconds after the last press while playing.
+function tbar(){var f=S.film,b=$('#tbar');if(!f||!f.big||!b)return;tbar.at=Date.now();tbarDraw();b.classList.add('on');if(!tbar.p)tbar.p=setInterval(tbarDraw,250)}
+function tbarHide(){var b=$('#tbar');if(b)b.classList.remove('on');clearInterval(tbar.p);tbar.p=null}
+function tbarDraw(){
+  var f=S.film,pl=f&&f.pl;if(!f||!f.big){tbarHide();return}
+  var ok=!!(f.ready&&pl&&pl.getCurrentTime),d=0,t=0;
+  try{if(ok){d=pl.getDuration()||0;t=(f.seekAt&&Date.now()-f.seekAt<1500)?f.seekT:(pl.getCurrentTime()||0)}}catch(x){ok=false}
+  $('#tbs').textContent=!ok?'Loading trailer':f.paused?'Trailer  \u00b7  Paused':'Trailer';
+  $('#tbo').textContent=f.paused?'Play':'Pause';
+  $('#tbc').textContent=ok?fmtT(t):'';$('#tbd').textContent=ok&&d?fmtT(d):'';
+  $('#tbf').style.width=(ok&&d?Math.min(100,t/d*100):0)+'%';
+  if(ok&&!f.paused&&Date.now()-tbar.at>3000)tbarHide();
+}
 function ytCmd(fn){var f=$('#ftr iframe');if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:'command',func:fn,args:[]}),'*')}
 function playPause(mode){
   var f=S.film;if(!f||!f.tr)return;
@@ -985,10 +1077,12 @@ function playPause(mode){
   if(pl&&pl.getPlayerState){
     var st=pl.getPlayerState();
     if(mode==='play')f.paused=false;else if(mode==='pause')f.paused=true;else f.paused=(st===1||st===3);
-    if(f.paused)pl.pauseVideo();else pl.playVideo();
+    try{if(f.paused)pl.pauseVideo();else pl.playVideo()}catch(x){}
+    if(f.big)tbar();
     return;
   }
   ytCmd(f.paused?'pauseVideo':'playVideo');
+  if(f.big)tbar();
 }
 window.onMedia=function(m){playPause(m)};
 
@@ -1660,9 +1754,9 @@ window.onHome=function(){askUpdates();
   if(S.drawer)closeDrawer();
   if(!S.zone)S.zone='apps';focusHome();
 };
-window.onResume=function(){setTimeout(askUpdates,30000);if(backT){clearTimeout(backT);backT=null;window.onHome();return}if(beatGap()>180000){keepOrShuffle();S.i.picks=0}loadState();renderHome();applyTheme();if(S.drawer)renderDrawer();if(S.set.on){modeState();renderSettings()}};
+window.onResume=function(){filmBack();setTimeout(askUpdates,30000);if(backT){clearTimeout(backT);backT=null;window.onHome();return}if(beatGap()>180000){keepOrShuffle();S.i.picks=0}loadState();renderHome();applyTheme();if(S.drawer)renderDrawer();if(S.set.on){modeState();renderSettings()}};
 
-var hold=null,held=false;
+var hold=null,held=false,okAt=0;
 addEventListener('keydown',function(e){
   var k=e.key;lastKeyAt=Date.now();
   if(S.typing){
@@ -1673,6 +1767,10 @@ addEventListener('keydown',function(e){
   }
   if(k==='Enter'||k===' '||k==='Select'){
     e.preventDefault();
+    // A press whose release never arrived (the page lost the key for a moment) must not swallow the next press:
+    // a held button repeats within half a second, so a gap of nearly a second means a new press.
+    var now=Date.now();if(hold&&now-okAt>900){clearTimeout(hold);hold=null}
+    okAt=now;
     if(!hold){held=false;hold=setTimeout(function(){held=true;press(true)},600)}
     return;
   }
