@@ -644,10 +644,12 @@ function settingsRows(){
     {l:'Apps',v:S.apps.length+' installed',f:function(){closeSettings();openDrawer('all')}},
     {l:'Hidden Apps',v:S.hidden.length?S.hidden.length+' hidden':'',f:function(){closeSettings();openDrawer('hid')}},
     {l:'Usage',v:'',f:function(){S.set.screen='usage';S.set.i=0;renderSettings()}},
+    {l:'Letterboxd',v:lbValue(),f:function(){if(lbSyncing)lbNow=true;else lbSync(true);renderSettings()}},
     {l:'TV Settings',v:'',f:function(){TV.settings()}},
     {l:'Launcher update',v:updateValue(),f:function(){if(updState()==='ready')TV.installUpdate();else{try{TV.checkUpdates()}catch(e){}toast('Checking for updates');setTimeout(renderSettings,4000)}}}
   ];
 }
+function lbValue(){if(lbMsg)return lbMsg;var L=LBd(),z=lbsGet()||{},at=Math.max(L.at||0,z.wlAt||z.at||0);return L.wl.length+' films'+(at?', '+ago(at):'')}
 function updState(){try{return TV.updateState()}catch(e){return ''}}
 function updateValue(){var v='';try{v='Build '+TV.version()}catch(e){}return updState()==='ready'?'Ready to install':(v||'Up to date')}
 window.onUpdateReady=function(){toast('A launcher update is ready. Settings, Launcher update, OK to install.');if(S.set.on)renderSettings()};
@@ -1255,10 +1257,10 @@ function lbsGet(){try{return JSON.parse(localStorage.getItem('lbsync')||'null')}
 function lbsPut(z){try{localStorage.setItem('lbsync',JSON.stringify(z))}catch(e){}}
 // Letterboxd pages are large and land on the same thread as the remote's key presses, so the daily read only asks for a page
 // after the remote has been still for 20 seconds. Pressing buttons pauses it; it picks up where it left off.
-var lastKeyAt=0;
+var lastKeyAt=0,lbNow=false; // lbNow: asked for from Settings, so it doesn't wait for a quiet remote
 function lbFetch(path,cb){
   if(typeof TV==='undefined'||!TV.http){cb(0,'');return}
-  if(Date.now()-lastKeyAt<20000||S.film||S.typing){setTimeout(function(){lbFetch(path,cb)},5000);return}
+  if(Date.now()-lastKeyAt<(lbNow?1500:20000)||S.film||S.typing){setTimeout(function(){lbFetch(path,cb)},5000);return}
   var id='lbs'+Date.now()+Math.random();HTTPCB[id]=function(st,t){cb(st,t||'')};
   try{TV.http(id,'https://letterboxd.com'+path,'GET','','{"Accept-Language":"en-US,en"}')}catch(e){delete HTTPCB[id];cb(0,'')}
 }
@@ -1274,6 +1276,8 @@ function lbParseGrid(html){
   }
   return out;
 }
+// How many films Letterboxd says the list holds (0 when the page doesn't say).
+function lbCount(html){var m=/data-num-entries="(\d+)"/.exec(html);return m?+m[1]:0}
 function lbHasPage(html,path,n){return html.indexOf(path+'page/'+n+'/')>=0}
 function lbParseFilm(html){
   var j={};try{var m=/<script type="application\/ld\+json">\s*(?:\/\*\s*<!\[CDATA\[\s*\*\/)?([\s\S]*?)(?:\/\*\s*\]\]>\s*\*\/)?\s*<\/script>/.exec(html);if(m)j=JSON.parse(m[1])}catch(e){}
@@ -1299,12 +1303,14 @@ function lbParseRss(xml){
   });
   return out;
 }
-var lbSyncing=false;
+var lbSyncing=false,lbMsg='';
+function lbSay(t){lbMsg=t;if(S.set&&S.set.on&&S.set.screen==='main')renderSettings()}
 function lbSync(force){
   var z0=lbsGet();
+  if(force===true&&lbSyncing){lbNow=true;return}
   if(lbSyncing||(!force&&z0&&z0.at&&Date.now()-z0.at<LB_WEEK)||typeof TV==='undefined'||!TV.http)return;
-  lbSyncing=true;
-  var z={f:(z0&&z0.f)||{},seen:(z0&&z0.seen)||[],wl:(z0&&z0.wl)||[],rc:(z0&&z0.rc)||[],ls:(z0&&z0.ls)||[],q:[],st:{}};
+  lbSyncing=true;lbNow=force===true;lbSay('Updating');
+  var z={at:(z0&&z0.at)||0,wlAt:(z0&&z0.wlAt)||(z0&&z0.at)||0,f:(z0&&z0.f)||{},seen:(z0&&z0.seen)||[],wl:(z0&&z0.wl)||[],rc:(z0&&z0.rc)||[],ls:(z0&&z0.ls)||[],q:[],st:{}};
   var known=LBd().f||{},bySlug=(z0&&z0.bySlug)||{};
   function keyFor(x){
     if(x.s&&bySlug[x.s])return bySlug[x.s];
@@ -1317,20 +1323,25 @@ function lbSync(force){
     return k;
   }
   function grid(path,max,done){ // pages of a poster grid, politely, one at a time
-    var all=[],n=1;
+    var all=[],n=1,want=0,tries=0;
     (function next(){
       lbFetch(path+(n>1?'page/'+n+'/':''),function(st,html){
         var a=st===200?lbParseGrid(html):[];
-        if(!a.length){done(all,n===1?st||-1:200);return}
-        all=all.concat(a);
-        if(n<max&&lbHasPage(html,path,n+1)){n++;setTimeout(next,1200)}else done(all,200);
+        if(!a.length&&st!==200&&tries<2){tries++;setTimeout(next,5000);return}
+        if(!a.length){done(all,n===1?st||-1:200,want);return}
+        tries=0;if(n===1)want=lbCount(html);
+        all=all.concat(a);if(want&&path.indexOf('/watchlist/')>=0)lbSay('Reading '+all.length+' of '+want);
+        if(n<max&&lbHasPage(html,path,n+1)){n++;setTimeout(next,1200)}else done(all,200,want);
       });
     })();
   }
   var steps=[
     function(go){lbFetch('/'+LB_USER+'/rss/',function(st,x){var a=st===200?lbParseRss(x):[];z.st.rc=a.length||st;
       if(a.length){var ks=[];a.forEach(function(r){var k=keyFor(r);if(k&&ks.indexOf(k)<0)ks.push(k)});z.rc=ks.slice(0,24);a.forEach(function(r){if(z.seen.indexOf(r.t)<0)z.seen.push(r.t)})}go()})},
-    function(go){grid('/'+LB_USER+'/watchlist/',40,function(a,st){z.st.wl=a.length||st;var ks=a.map(keyFor).filter(Boolean);if(ks.length)z.wl=ks;go()})},
+    function(go){grid('/'+LB_USER+'/watchlist/',40,function(a,st,want){z.st.wl=a.length||st;
+      // A read that stopped partway never replaces the saved watchlist.
+      if(!a.length||(want&&a.length<want*.97)){z.bad=1;go();return}
+      z.wl=a.map(keyFor).filter(Boolean);z.wlAt=Date.now();lbsPut(z);lbApply();lbSay('Adding film details');go()})},
     function(go){if(z0&&z0.seenAt&&Date.now()-z0.seenAt<7*864e5&&!force){z.seenAt=z0.seenAt;go();return} // the full watched list: once a week
       grid('/'+LB_USER+'/films/',40,function(a,st){if(a.length)z.seenAt=Date.now();z.st.seen=a.length||st;if(a.length)z.seen=a.map(function(x){return x.t}).filter(Boolean).concat(z.seen.filter(function(t){return !a.some(function(x){return x.t===t})}));go()})},
     function(go){lbFetch('/'+LB_USER+'/lists/',function(st,html){
@@ -1363,9 +1374,9 @@ function lbSync(force){
   var s=0;
   (function run(){
     if(s>=steps.length){
-      if(z.wl.length){z.at=Date.now()}else{z.at=Date.now()-LB_WEEK+6*3600e3} // nothing read: try again in 6 hours
+      if(!z.bad){z.at=Date.now()}else{z.at=Date.now()-LB_WEEK+6*3600e3} // nothing read: try again in 6 hours
       z.q=z.q.filter(function(sl){var k=bySlug[sl];return k&&z.f[k]&&z.f[k].stub});z.bySlug=bySlug;
-      lbsPut(z);lbSyncing=false;lbApply();
+      var bad=z.bad;delete z.bad;lbsPut(z);lbSyncing=false;lbNow=false;lbApply();lbSay(bad?'Couldn\u2019t reach Letterboxd':'');
       try{jwStart();if(S.lb){S.lb.rows=lbRows();S.lb.list=lbWatch(S.lb);renderLb()}else if(idleHome())renderHome()}catch(e){}
       return;
     }
@@ -1374,11 +1385,13 @@ function lbSync(force){
 }
 // Fold the TV's own Letterboxd read into the launcher: current watchlist, lists, recent watches, and Tonight's pool.
 function lbApply(){mdWatched.c=null;
-  var z=lbsGet();if(!z)return;
   var L=window.__LB=window.__LB||{f:{},wl:[],fr:[],rc:[],ls:[]};
+  if(L.wl.length)DATA.pool=lbItems(L.wl);
+  var z=lbsGet();if(!z)return;
   Object.keys(z.f||{}).forEach(function(k){if(!L.f[k]||!z.f[k].stub)L.f[k]=z.f[k]});
   function ok(a){return (a||[]).filter(function(k){return L.f[k]})}
-  if(z.wl&&z.wl.length){L.wl=ok(z.wl);DATA.pool=lbItems(L.wl)}
+  // The newer of the two wins: the list that came with this build, or the TV's own read.
+  if(z.wl&&z.wl.length&&(z.wlAt||z.at||0)>=(L.at||0)){L.wl=ok(z.wl);DATA.pool=lbItems(L.wl)}
   if(z.rc&&z.rc.length)L.rc=ok(z.rc);
   if(z.ls&&z.ls.length)L.ls=z.ls.map(function(l){return {n:l.n,k:'mine',b:l.b,f:ok(l.f)}}).filter(function(l){return l.f.length}).concat((L.ls||[]).filter(function(l){return l.k==='liked'}));
   try{if(S&&S.ptab==='docs'&&document.getElementById('picks'))renderPicks()}catch(e){}
