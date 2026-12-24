@@ -82,6 +82,7 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
 #page.xsm #xsub{display:flex}
 #page.xsm #picks{top:420px}
 #page.xsm .pk.ep .im{height:300px}
+#page.xsm .pk:not(.ep){width:220px}#page.xsm .pk:not(.ep) .im{width:220px;height:330px}
 .pk.hero{width:812px}
 .pk.hero .im{width:812px}
 .pk.hero .bg{position:absolute;inset:0;background:linear-gradient(120deg,var(--tint,#3a2c3f),#120e16)}
@@ -482,7 +483,24 @@ var PTABS=[{id:'cw',l:'Continue watching'},{id:'tonight',l:'Tonight'},{id:'docs'
 (function(){var d=new Date(),m=d.getMonth(),n=d.getDate();if((m===10&&n>=20)||m===11||(m===0&&n<=6)){var D=window.__DATA||{},t=[];if((D.xmas||[]).length)t.push({id:'xmas',l:'Christmas'});if((D.xshows||[]).length)t.push({id:'xshows',l:'Christmas Shows'});if((D.qxmas||[]).length)t.push({id:'qxmas',l:'Queer Christmas'});PTABS.splice.apply(PTABS,[2,0].concat(t))}})();
 // Obama's favorite films of 2026, right after Tonight and the holiday tabs.
 (function(){if(((window.__DATA||{}).obama||[]).length){var i=PTABS.findIndex(function(x){return x.id==='gems'});PTABS.splice(i<0?2:i,0,{id:'obama',l:"Obama's 2026"})}})();
+// 2026: this year's films from the Letterboxd watchlist plus everything the Academy has shortlisted, right after Tonight.
+(function(){var L=window.__LB;if(L&&L.os&&L.wl){var i=PTABS.findIndex(function(x){return x.id==='tonight'});PTABS.splice(i+1,0,{id:'y26',l:'2026'})}})();
+var Y26=['All 2026','Oscar shortlist','Oscar shorts','2026 Oscar winners and nominees'];
+function y26Card(h,sub){var f=LBd().f[h];return f?{t:f.t,sub:sub||f.y,img:f.p||'posters/'+h+'.jpg',lazy:1,it:{t:f.t,y:f.y,img:h}}:null}
+function y26List(n){
+  var L=LBd(),o=L.os||{a:[],s:[],p:[]},w=mdWatched(),seen=function(h){var f=L.f[h];return f&&w[mdNorm(f.t)]};
+  if(n>0)return (n===1?o.a:n===2?o.s:o.p).map(function(x){return y26Card(x[0],(seen(x[0])?'Seen  \u00b7  ':'')+x[1])}).filter(Boolean);
+  var note={},have={},out=[];o.a.forEach(function(x){note[x[0]]=x[1]});
+  function add(h){if(have[h]||seen(h))return;have[h]=1;var c=y26Card(h,note[h]);if(c)out.push(c)}
+  L.wl.forEach(function(h){var f=L.f[h];if(f&&(f.y==='2026'||note[h]))add(h)});
+  o.a.forEach(function(x){add(x[0])});
+  return out;
+}
+// Tabs with a second row of chips; moving to another tab starts at its first chip.
+function subGroups(){if(S.subTab!==S.ptab){S.subTab=S.ptab;S.xs=0;S.i.sub=0}return S.ptab==='xshows'?xsGroups():S.ptab==='y26'?Y26:[]}
 function picks(){
+  subGroups();
+  if(S.ptab==='y26')return y26List(S.xs);
   if(S.ptab==='cw')return W.map(function(c){return{t:c.t,sub:c.sub,img:c.img,data:true,p:c.p,portrait:c.portrait,w:c}});
   if(S.ptab==='xshows'){var g=xsGroups()[S.xs]||'';return (DATA.xshows||[]).filter(function(c){return c.show===g}).map(function(c){return{t:c.t,sub:(c.from?c.from+'  \u00b7  ':'')+c.se+'  \u00b7  '+(c.svc||c.y),img:'xmas/'+c.img+'.jpg',ep:c}})}
   if(S.ptab==='docs')return docsList().map(function(c){return{t:c.t,sub:c.y||'',img:'posters/'+c.img+'.jpg',it:c}});
@@ -495,7 +513,7 @@ function docsList(){try{var L=LBd();return lbUnseen(lbItems(L.wl.filter(function
 // Christmas Shows: one chip per show, in the order the shows appear in the data.
 function xsGroups(){var a=[];(DATA.xshows||[]).forEach(function(c){if(a.indexOf(c.show)<0)a.push(c.show)});return a}
 function xsScroll(n){var b=$('#xsub'),e=b&&b.children[n];if(!e)return;var l=e.offsetLeft-24,r=e.offsetLeft+e.offsetWidth+24;if(l<b.scrollLeft)b.scrollLeft=l;else if(r>b.scrollLeft+b.clientWidth)b.scrollLeft=r-b.clientWidth}
-function pickImg(c){return c.img?'<img decoding="async" src="'+c.img.replace(/"/g,'&quot;')+'"'+(c.tr?' onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+c.tr+'/hqdefault.jpg\'"':'')+'>':'<div class="noimg">'+esc(c.t)+'</div>'}
+function pickImg(c){return c.img?'<img decoding="async"'+(c.lazy?' loading="lazy"':'')+' src="'+c.img.replace(/"/g,'&quot;')+'"'+(c.tr?' onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+c.tr+'/hqdefault.jpg\'"':'')+'>':'<div class="noimg">'+esc(c.t)+'</div>'}
 function heroTint(){
   try{var im=document.querySelector('.pk.hero .im img'),bg=document.querySelector('.pk.hero .bg');if(!im||!bg)return;
     var go=function(){try{var c=document.createElement('canvas');c.width=c.height=1;var x=c.getContext('2d');x.drawImage(im,0,0,1,1);var d=x.getImageData(0,0,1,1).data;
@@ -503,9 +521,9 @@ function heroTint(){
     if(im.complete)go();else im.onload=go}catch(e){}
 }
 function renderPicks(){
-  var list=picks(),h='',xo=S.ptab==='xshows';
+  var list=picks(),h='',gs=subGroups(),xo=gs.length>0;
   $('#page').classList.toggle('xsm',xo);
-  $('#xsub').innerHTML=xo?xsGroups().map(function(g,n){return '<div class="xs'+(S.xs===n?' on':'')+'">'+esc(g)+'</div>'}).join(''):'';
+  $('#xsub').innerHTML=xo?gs.map(function(g,n){return '<div class="xs'+(S.xs===n?' on':'')+'">'+esc(g)+'</div>'}).join(''):'';
   if(xo)xsScroll(S.zone==='sub'?S.i.sub:S.xs);
   $('#ptabs').innerHTML=PTABS.map(function(t,n){return '<div class="pt'+(S.ptab===t.id?' on':'')+(S.zone==='tabs'&&S.i.tabs===n?' f':'')+'">'+t.l+'</div>'}).join('');
   if(!list.length){
@@ -565,7 +583,7 @@ function focusHome(){
   var a=S.i.apps,vis=7,total=S.pins.length,sh=Math.min(Math.max(0,total-vis),Math.max(0,a-(vis-2)))*248;
   $('#apps').style.transform='translateX('+(z==='apps'?-sh:0)+'px)';
 }
-function lens(){return{top:3,search:1,tabs:PTABS.length,sub:S.ptab==='xshows'?xsGroups().length:0,picks:picks().length,apps:S.pins.length}}
+function lens(){return{top:3,search:1,tabs:PTABS.length,sub:subGroups().length,picks:picks().length,apps:S.pins.length}}
 
 // ---------- drawer ----------
 function drawerList(){
@@ -1394,7 +1412,7 @@ function lbApply(){mdWatched.c=null;
   if(z.wl&&z.wl.length&&(z.wlAt||z.at||0)>=(L.at||0)){L.wl=ok(z.wl);DATA.pool=lbItems(L.wl)}
   if(z.rc&&z.rc.length)L.rc=ok(z.rc);
   if(z.ls&&z.ls.length)L.ls=z.ls.map(function(l){return {n:l.n,k:'mine',b:l.b,f:ok(l.f)}}).filter(function(l){return l.f.length}).concat((L.ls||[]).filter(function(l){return l.k==='liked'}));
-  try{if(S&&S.ptab==='docs'&&document.getElementById('picks'))renderPicks()}catch(e){}
+  try{if(S&&(S.ptab==='docs'||S.ptab==='y26')&&document.getElementById('picks'))renderPicks()}catch(e){}
 }
 // A film added since the last build has no poster in the app yet: show Letterboxd's own poster instead.
 function lbPoster(h){var f=(LBd().f||{})[h];return f&&f.p?f.p:(srPosters()[h]||'')}
@@ -1715,11 +1733,11 @@ function key(k){
   }
   if(z==='sub'&&(k==='ArrowRight'||k==='ArrowLeft')){
     focusHome();clearTimeout(key.st);
-    key.st=setTimeout(function(){if(S.zone==='sub'&&S.xs!==S.i.sub){S.xs=S.i.sub;useNote('row','Christmas Shows: '+xsGroups()[S.xs]);S.i.picks=0;renderPicks();focusHome()}},220);
+    key.st=setTimeout(function(){if(S.zone==='sub'&&S.xs!==S.i.sub){S.xs=S.i.sub;useNote('row',PTABS[S.i.tabs].l+': '+subGroups()[S.xs]);S.i.picks=0;renderPicks();focusHome()}},220);
     return;
   }
   if(z==='sub'&&k==='ArrowDown'&&S.xs!==S.i.sub){clearTimeout(key.st);S.xs=S.i.sub;S.i.picks=0;renderPicks();L=lens()}
-  if(z==='tabs'&&k==='ArrowDown'&&S.ptab==='xshows')S.i.sub=S.xs;
+  if(z==='tabs'&&k==='ArrowDown'&&subGroups().length)S.i.sub=S.xs;
   var order=['top','search','tabs','sub','picks','apps'].filter(function(x){return (x!=='picks'&&x!=='sub')||L[x]>0}),zi=order.indexOf(z);
   if(zi<0){zi=0}
   if(k==='ArrowDown'){S.zone=order[Math.min(order.length-1,zi+1)]}
