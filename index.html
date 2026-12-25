@@ -75,6 +75,7 @@ html[data-theme=honey] #sky::after{content:'';position:absolute;inset:0;backgrou
 .pk .im{width:252px;height:378px;border-radius:20px;overflow:hidden;background:var(--tile);position:relative;transition:transform .16s}
 .pk .im img{width:100%;height:100%;object-fit:cover;display:block}
 .pk.ep,.pk.ep .im{width:532px}
+.orn{position:absolute;right:14px;top:10px;width:46px;height:58px;filter:drop-shadow(0 3px 8px rgba(0,0,0,.55))}
 #xsub{left:96px;right:96px;top:352px;display:none;gap:14px;overflow:hidden;white-space:nowrap;padding:4px 20px;margin:0 -20px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 48px),transparent)}
 .xs{flex:none;font-size:22px;font-weight:500;color:var(--dim);padding:7px 18px;border-radius:999px;background:var(--chip)}
 .xs.on{color:var(--ink);background:var(--chipon);font-weight:600}
@@ -511,6 +512,10 @@ function picks(){
 // Docs: the documentaries on the Letterboxd watchlist, newest additions first, minus anything already watched. Updates with the TV's daily Letterboxd read.
 function docsList(){try{var L=LBd();return lbUnseen(lbItems(L.wl.filter(function(h){var f=L.f[h];return f&&(f.g||[]).indexOf('Documentary')>=0})))}catch(e){return[]}}
 // Christmas Shows: one chip per show, in the order the shows appear in the data.
+// Watched Christmas episodes: an ornament on the card. Opening an episode marks it; holding OK on a card adds or removes the mark.
+var ORN='<svg class="orn" viewBox="0 0 46 58"><circle cx="23" cy="6.5" r="4" fill="none" stroke="#e9c46a" stroke-width="2.4"/><rect x="16.5" y="9" width="13" height="8" rx="2" fill="#e9c46a"/><circle cx="23" cy="36" r="20" fill="#c8102e" stroke="#fbf6ec" stroke-width="2.4"/><path d="M4.6 31.5Q23 39.5 41.4 31.5L42.6 38Q23 46.5 3.4 38Z" fill="#e9c46a"/><circle cx="15.5" cy="27" r="3.2" fill="#fbf6ec" opacity=".85"/></svg>';
+function xsw(){if(!xsw.c){try{xsw.c=JSON.parse(localStorage.getItem('xsw')||'{}')||{}}catch(e){xsw.c={}}}return xsw.c}
+function xswSet(k,on){var w=xsw();if(on)w[k]=Date.now();else delete w[k];try{localStorage.setItem('xsw',JSON.stringify(w))}catch(e){}}
 function xsGroups(){var a=[];(DATA.xshows||[]).forEach(function(c){if(a.indexOf(c.show)<0)a.push(c.show)});return a}
 function xsScroll(n){var b=$('#xsub'),e=b&&b.children[n];if(!e)return;var l=e.offsetLeft-24,r=e.offsetLeft+e.offsetWidth+24;if(l<b.scrollLeft)b.scrollLeft=l;else if(r>b.scrollLeft+b.clientWidth)b.scrollLeft=r-b.clientWidth}
 function pickImg(c){return c.img?'<img decoding="async"'+(c.lazy?' loading="lazy"':'')+' src="'+c.img.replace(/"/g,'&quot;')+'"'+(c.tr?' onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+c.tr+'/hqdefault.jpg\'"':'')+'>':'<div class="noimg">'+esc(c.t)+'</div>'}
@@ -533,7 +538,7 @@ function renderPicks(){
   list.forEach(function(c,n){
     var bar=c.p>0?'<div class="bar"><i style="width:'+Math.round(c.p*100)+'%"></i></div>':'';
     if(c.mood){h+='<div class="pk" data-n="'+n+'"><div class="im"><div class="mdc"><b>'+esc(c.t)+'</b><span>'+esc(c.sub)+'</span></div></div></div>';return}
-    h+='<div class="pk'+(c.ep?' ep':'')+'" data-n="'+n+'"><div class="im">'+pickImg(c)+bar+'</div><div class="tt">'+esc(c.t)+'</div><div class="lf">'+esc(c.sub||'')+'</div></div>';
+    h+='<div class="pk'+(c.ep?' ep':'')+'" data-n="'+n+'"><div class="im">'+pickImg(c)+bar+(c.ep&&xsw()[c.ep.img]?ORN:'')+'</div><div class="tt">'+esc(c.t)+'</div><div class="lf">'+esc(c.sub||'')+'</div></div>';
   });
   $('#picks').innerHTML=h;
   ptabsScroll(S.zone==='tabs'?S.i.tabs:PTABS.findIndex(function(t){return t.id===S.ptab}));
@@ -1701,7 +1706,8 @@ function press(long){
   }
   var c=picks()[n];if(!c)return;
   if(c.mood){openMood(c.mood);return}
-  if(c.ep){var e=c.ep;useNote('show',e.t);var svc=e.svc||'Disney+';toast('Opening '+(e.from||e.show)+' on '+svc+'  \u00b7  '+e.se);
+  if(c.ep&&long){var on=!xsw()[c.ep.img];xswSet(c.ep.img,on);toast(on?'Marked watched':'Mark removed');renderPicks();focusHome();return}
+  if(c.ep){var e=c.ep;xswSet(e.img,true);renderPicks();focusHome();useNote('show',e.t);var svc=e.svc||'Disney+';toast('Opening '+(e.from||e.show)+' on '+svc+'  \u00b7  '+e.se);
     try{TV.launchUri(deepLink(e.u,e.app),e.app)}catch(x){open(e.app,svc)}return}
   if(c.w){
     var w=c.w;
